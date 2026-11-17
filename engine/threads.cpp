@@ -157,7 +157,7 @@ void Pool::thread_loop(size_t i) {
 				ttable.inc_gen();
 			tis[i].am.full_refresh(pos, 0);
 			ready_barrier->arrive_and_wait();
-			iterativedeepening(pos, tis[i], depth);
+			iterativedeepening(pos, tis[i], depth, tis);
 			break;
 		}
 		}
