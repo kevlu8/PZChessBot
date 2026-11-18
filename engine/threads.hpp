@@ -45,7 +45,7 @@ private:
 	Position pos;
 	ThreadInfo *tis;
 
-	std::unique_ptr<std::barrier<>> start_barrier, ready_barrier;
+	std::unique_ptr<std::barrier<>> start_barrier, ready_barrier, finish_barrier;
 	std::shared_mutex mtx;
 	enum Job { SEARCH, CLEAR_HASH, CLEAR_HISTORY, STOP };
 	Job job;
