@@ -626,12 +626,12 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		depth--;
 
 	// Reverse futility pruning
-	if (!in_check && !ttpv && depth <= 8 && !excluded) {
+	if (!in_check && !ttpv && depth <= 8 && !excluded && tt_corr_eval >= beta) {
 		/**
 		 * The idea is that if we are winning by such a large margin that we can afford to lose
 		 * RFP_THRESHOLD * depth eval units per ply, we can return the current eval.
 		 *
-		 * We need to make sure that we aren't in check (since we might get mated)
+		 * The outer beta condition makes sure that we don't have a case where margin is negative
 		 */
 		int margin = (rfp_threshold() - improving * rfp_improving()) * depth + rfp_quad() * depth * depth / 32 - rfp_cutnode() * cutnode + corr_val * rfp_corr() / 1024;
 		if (tt_corr_eval >= beta + margin)
