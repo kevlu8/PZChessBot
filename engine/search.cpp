@@ -602,6 +602,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 	 */
 	bool improving = false;
 	Value opp_worsening_rate = (ply >= 1 && !in_check && is_valid_score((ss - 1)->eval) ? (ss - 1)->eval + cur_eval : VALUE_NONE);
+	bool opp_worsening = is_valid_score(opp_worsening_rate) && opp_worsening_rate > 0;
 	if (!in_check && (ss - 2)->eval != VALUE_NONE && cur_eval > (ss - 2)->eval)
 		improving = true;
 
@@ -633,7 +634,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		 *
 		 * The outer beta condition makes sure that we don't have a case where margin is negative
 		 */
-		int margin = (rfp_threshold() - improving * rfp_improving()) * depth + rfp_quad() * depth * depth / 32 - rfp_cutnode() * cutnode + corr_val * rfp_corr() / 1024;
+		int margin = (rfp_threshold() - improving * rfp_improving() - opp_worsening * rfp_oppworsening()) * depth + rfp_quad() * depth * depth / 32 - rfp_cutnode() * cutnode + corr_val * rfp_corr() / 1024;
 		if (tt_corr_eval >= beta + margin)
 			return ((int)tt_corr_eval + beta) / 2;
 	}

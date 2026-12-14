@@ -68,6 +68,7 @@ TUNE(hindsight_ext_rate, -10, -100, 100, 10);
 TUNE(hindsight_red_rate, 100, 0, 200, 20);
 TUNE(rfp_threshold, 62, 20, 110, 10);
 TUNE(rfp_improving, 43, 10, 50, 8);
+TUNE(rfp_oppworsening, 10, 0, 50, 4);
 TUNE(rfp_quad, 216, 1, 320, 16); // quantized to 32
 TUNE(rfp_cutnode, 28, 5, 30, 5);
 TUNE(rfp_corr, 106, 20, 250, 20);
