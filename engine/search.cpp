@@ -313,7 +313,9 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 
 	// If we are too good, return the score
 	if (stand_pat >= beta)
-		return stand_pat + (beta - stand_pat) / 2;
+		if (!pv && abs(stand_pat) < VALUE_WIN && abs(beta) < VALUE_WIN)
+			return stand_pat + (beta - stand_pat) / 2;
+		else return stand_pat;
 	if (stand_pat > alpha)
 		alpha = stand_pat;
 
