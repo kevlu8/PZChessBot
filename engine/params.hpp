@@ -107,6 +107,7 @@ TUNE(hist_large_margin, 113, 0, 256, 16);
 TUNE(hist_quad, 140, 0, 224, 16); // quantized to 32
 TUNE(hist_lin, 141, 64, 256, 16);
 TUNE(hist_const, 150, 0, 256, 16);
+TUNE(hist_taper, 45, 0, 128, 8);
 TUNE(postlmr_quad, 80, 0, 224, 16); // quantized to 32
 TUNE(postlmr_lin, 147, 64, 256, 16);
 TUNE(postlmr_const, 136, 0, 256, 16);

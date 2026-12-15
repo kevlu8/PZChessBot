@@ -1077,8 +1077,8 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 			const int bonus = hist_bonus(hist_depth, hist_quad(), hist_lin(), hist_const());
 			if (!capt) { // Not a capture
 				ti.thread_hist.update_history(pos, move, ply, ss, bonus);
-				for (auto &qmove : quiets) {
-					ti.thread_hist.update_history(pos, qmove, ply, ss, -bonus); // Penalize quiet moves
+				for (int j = 0; j < (int)quiets.size(); j++) {
+					ti.thread_hist.update_history(pos, quiets[j], ply, ss, -bonus * 1024 * 1024 / (1024 + hist_taper() * j) / (1024 + hist_taper() * j)); // Penalize quiet moves
 				}
 			} else { // Capture
 				ti.thread_hist.update_capthist(pos, move, bonus);
