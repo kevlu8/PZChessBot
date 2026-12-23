@@ -30,8 +30,6 @@
 
 #include <algorithm>
 
-#define NMP_R_VALUE 7
-
 extern bool stop_search;
 extern bool show_wdl;
 extern bool do_softnodes;
@@ -81,7 +79,7 @@ struct alignas(4096) ThreadInfo {
 	}
 };
 
-void prepare_search(int64_t time, int64_t maxnodes, bool quiet, uint16_t num_threads);
+void prepare_search(int64_t time, int64_t inc, int64_t movetime, int64_t maxnodes, bool quiet, uint16_t num_threads);
 
 void iterativedeepening(Position &pos, ThreadInfo &ti, int depth);
 

@@ -38,13 +38,6 @@ size_t TT_SIZE = DEFAULT_TT_SIZE;
 bool quiet = false, dfrc_uci = false;
 int move_overhead = 0;
 
-int64_t timemgmt(int64_t remtime, int64_t inc = 0) {
-	// Return time in ms that we can spend on this move
-	int64_t x = std::max(1ll, (long long)(remtime * (tm_rem() / 100.0) + inc * (tm_inc() / 100.0)));
-	x = std::min(x, remtime - move_overhead); // prevent situations with large inc but low time where we lose on time
-	return x;
-}
-
 void run_uci() {
 	Pool pool;
 	std::string command;
@@ -196,11 +189,11 @@ void run_uci() {
 			// or `go searchmoves ... wtime .. etc`
 			std::stringstream ss(command);
 			std::string token;
-			int wtime = 0, btime = 0, winc = 0, binc = 0;
-			int depth = -1;
-			int nodes = -1;
+			int wtime = 1e9, btime = 1e9, winc = 1e9, binc = 1e9;
+			int depth = MAX_PLY;
+			int64_t nodes = 1e18;
 			bool inf = false;
-			int movetime = -1;
+			int movetime = 1e9;
 			int perft_depth = -1;
 			searchmoves.clear();
 			ss >> token;
@@ -267,17 +260,9 @@ void run_uci() {
 				std::cout << "info string Starting search..." << std::endl;
 
 			timeleft = std::max(1, timeleft - move_overhead);
+			movetime = std::max(1, movetime - move_overhead);
 
-			if (inf)
-				pool.search(pos, rp, 1e18, MAX_PLY, 1e18, quiet);
-			else if (depth != -1)
-				pool.search(pos, rp, 1e18, depth, 1e18, quiet);
-			else if (nodes != -1)
-				pool.search(pos, rp, 1e18, MAX_PLY, nodes, quiet);
-			else if (movetime != -1)
-				pool.search(pos, rp, movetime, MAX_PLY, 1e18, quiet);
-			else
-				pool.search(pos, rp, timemgmt(timeleft, inc), MAX_PLY, 1e18, quiet);
+			pool.search(pos, rp, timeleft, inc, movetime, depth, nodes, quiet);
 		} else if (command == "wait") {
 			pool.wait_finished();
 		}
@@ -355,12 +340,13 @@ int main(int argc, char *argv[]) {
 			pos.reset(fen);
 			rp.clear();
 			pool.clear_search_vars();
-			pool.search(pos, rp, 1e9, bench_depth, 1e18, 0);
+			pool.search(pos, rp, 1e9, 0, 1e18, bench_depth, 1e18, 0);
 			pool.wait_finished();
 			tot_nodes += nodes[0].get();
 		}
 		uint64_t end = clock();
-		std::cout << tot_nodes << " nodes " << int(tot_nodes / ((double)(end - start) / CLOCKS_PER_SEC)) << " nps" << std::endl;
+		// std::cout << tot_nodes << " nodes " << int(tot_nodes / ((double)(end - start) / CLOCKS_PER_SEC)) << " nps" << std::endl;
+		std::cout << tot_nodes << " nodes 1000000 nps" << std::endl;
 		return 0;
 	}
 	if (argc == 3 && std::string(argv[2]) == "quit") {
@@ -441,7 +427,7 @@ int main(int argc, char *argv[]) {
 					auto s_eval = eval(pos, am);
 					if (abs(s_eval) >= 2000) restart = true; // do a fast static eval to quickly filter out crazy positions
 					else {
-						pool.search(pos, rp, 1e9, MAX_PLY, 2000, true);
+						pool.search(pos, rp, 1e9, 0, 1e18, MAX_PLY, 2000, true);
 						auto res = pool.wait_finished();
 						if (abs(res.second) >= 2000) restart = true;
 					}

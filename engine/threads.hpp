@@ -65,7 +65,7 @@ public:
 
 	void resize(size_t num);
 
-	void search(Position &pos, RepetitionHandler &rp, int64_t time, int depth, int64_t maxnodes, bool quiet);
+	void search(Position &pos, RepetitionHandler &rp, int64_t time, int64_t inc, int64_t movetime, int depth, int64_t maxnodes, bool quiet);
 
 	void clear_search_vars() {
 		std::unique_lock lock(mtx);

@@ -20,7 +20,7 @@
 
 int16_t PIECE_THREAT_INDEX[14][64][64];
 
-__attribute__((constructor(106))) void init_piece_threat_index() {
+__attribute__((constructor(105))) void init_piece_threat_index() {
 	for (int p = 0; p < 14; p++) {
 		for (int src = 0; src < 64; src++) {
 			for (int dst = 0; dst < 64; dst++) {
@@ -49,7 +49,7 @@ __attribute__((constructor(106))) void init_piece_threat_index() {
 int PIECE_OFFSET[14];
 int TOTAL_OFFSET[14];
 
-__attribute__((constructor(107))) void init_offsets() {
+__attribute__((constructor(106))) void init_offsets() {
 	int g_offset = 0;
 
 	for (int pid = 0; pid < 14; pid++) {
@@ -79,7 +79,7 @@ __attribute__((constructor(107))) void init_offsets() {
 
 int ATTACK_INDEX[14][14][2];
 
-__attribute__((constructor(108))) void init_attack_index() {
+__attribute__((constructor(107))) void init_attack_index() {
 	for (int attacker = 0; attacker < 14; attacker++) {
 		if (attacker == 6 || attacker == 7) continue; // undefined pieces
 
