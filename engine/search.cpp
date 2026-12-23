@@ -208,7 +208,7 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 }
 
 template<bool pv, bool root=false>
-Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, int ply = 0) {
+Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha = -VALUE_INFINITE, Value beta = VALUE_INFINITE, int ply = 0) {
 	if (ply >= MAX_PLY)
 		return 0;
 
@@ -268,7 +268,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, int ply = 0
 		ti.am.make_move(pos, m, pos_after);
 		ti.rp.push_hash(pos_after.zobrist_without_ep());
 
-		Value score = -negamax<pv>(pos_after, ti, ss + 1, depth - 1, ply + 1);
+		Value score = -negamax<pv>(pos_after, ti, ss + 1, depth - 1, -beta, -alpha, ply + 1);
 
 		ti.rp.pop_hash();
 		ti.am.pop_move();
@@ -277,10 +277,17 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, int ply = 0
 
 		if (score > best_score) {
 			best_score = score;
-			if (root) {
-				ti.pvtable[0][ply] = m;
-				ti.pvlen[0] = ply + 1;
+			if (score > alpha && score < beta) {
+				alpha = score;
 			}
+			if (root) {
+				ti.pvtable[0][0] = m;
+				ti.pvlen[0] = 1;
+			}
+		}
+
+		if (score >= beta) {
+			break;
 		}
 	}
 
@@ -301,7 +308,7 @@ void iterativedeepening(Position &pos, ThreadInfo &ti, int depth) {
 	Move best_move = NullMove;
 
 	for (int d = 1; d <= depth; d++) {
-		Value score = negamax<true, true>(pos, ti, ti.ss, d, 0);
+		Value score = negamax<true, true>(pos, ti, ti.ss, d);
 
 		if (stop_search) break;
 
