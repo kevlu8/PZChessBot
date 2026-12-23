@@ -189,7 +189,7 @@ void run_uci() {
 			// or `go searchmoves ... wtime .. etc`
 			std::stringstream ss(command);
 			std::string token;
-			int wtime = 1e9, btime = 1e9, winc = 1e9, binc = 1e9;
+			int wtime = 1e9, btime = 1e9, winc = 0, binc = 0;
 			int depth = MAX_PLY;
 			int64_t nodes = 1e18;
 			bool inf = false;
@@ -326,7 +326,7 @@ int main(int argc, char *argv[]) {
 			"3br1k1/p1pn3p/1p3n2/5pNq/2P1p3/1PN3PP/P2Q1PB1/4R1K1 w - - 0 23",
 			"2r2b2/5p2/5k2/p1r1pP2/P2pB3/1P3P2/K1P3R1/7R w - - 23 93",
 		};
-		int bench_depth = 12;
+		int bench_depth = 3;
 		if (argc == 3) {
 			// get bench depth
 			bench_depth = std::stoi(argv[2]);
@@ -345,8 +345,7 @@ int main(int argc, char *argv[]) {
 			tot_nodes += nodes[0].get();
 		}
 		uint64_t end = clock();
-		// std::cout << tot_nodes << " nodes " << int(tot_nodes / ((double)(end - start) / CLOCKS_PER_SEC)) << " nps" << std::endl;
-		std::cout << tot_nodes << " nodes 1000000 nps" << std::endl;
+		std::cout << tot_nodes << " nodes " << int(tot_nodes / ((double)(end - start) / CLOCKS_PER_SEC)) << " nps" << std::endl;
 		return 0;
 	}
 	if (argc == 3 && std::string(argv[2]) == "quit") {
