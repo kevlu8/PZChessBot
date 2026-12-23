@@ -28,18 +28,22 @@
 #include "ttable.hpp"
 
 enum MP_Stage {
-	MP_STAGE_TT,
+	// MP_STAGE_TT,
+	// MP_STAGE_GEN,
+	// MP_STAGE_GOODNOISY,
+	// MP_STAGE_MOVES,
+	// MP_STAGE_BADNOISY,
+
+	// MP_PC_TT,
+	// MP_PC_GEN,
+	// MP_PC_MOVES,
+
+	// MP_QS_GEN,
+	// MP_QS_MOVES,
+
 	MP_STAGE_GEN,
-	MP_STAGE_GOODNOISY,
-	MP_STAGE_MOVES,
-	MP_STAGE_BADNOISY,
-
-	MP_PC_TT,
-	MP_PC_GEN,
-	MP_PC_MOVES,
-
-	MP_QS_GEN,
-	MP_QS_MOVES,
+	MP_STAGE_NOISY,
+	MP_STAGE_QUIET,
 
 	MP_STAGE_DONE,
 };
@@ -47,20 +51,15 @@ enum MP_Stage {
 class MovePicker {
 private:
 	Position &pos;
-	pzstd::vector<Move> moves, bad_noisy;
-	pzstd::vector<std::pair<Move, int>> quiet_scores, noisy_scores;
-	Move ttMove;
-	SSEntry *ss;
-	History *main_hist;
-	int ply, end;
+	pzstd::vector<Move> moves;
+	pzstd::vector<std::pair<Move, int>> noisy_scores, quiet_scores;
+	int end;
 
 	MP_Stage stage;
 	bool qskip = false;
 
 public:
-	MovePicker(Position &pos, SSEntry *ss, int ply, History *main_hist, std::optional<TTable::TTEntry> &tentry);
-	MovePicker(Position &pos, History *main_hist, std::optional<TTable::TTEntry> &tentry); // Probcut constructor
-	MovePicker(Position &pos, History *main_hist, bool skip_quiets); // QSearch constructor
+	MovePicker(Position &pos);
 
 	Move next();
 
