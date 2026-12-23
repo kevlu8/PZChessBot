@@ -304,16 +304,21 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		}
 	}
 
+	auto tt_entry = ttable.probe(pos.zobrist);
+	Move tt_move = NullMove;
+	if (tt_entry.has_value()) {
+		tt_move = tt_entry->best_move;
+	}
+
 	bool in_check = pos.checkers[pos.side];
 
-	pzstd::vector<Move> moves;
-	pos.legal_moves(moves);
-
 	int move_index = 0;
-
+	TTFlag flag = UPPER_BOUND;
+	
 	Value best_score = -VALUE_INFINITE;
+	Move best_move = NullMove;
 
-	MovePicker mp(pos);
+	MovePicker mp(pos, tt_move);
 	for (Move m = mp.next(); m != NullMove; m = mp.next()) {
 		if (!pos.is_legal(m))
 			continue;
@@ -337,6 +342,8 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 			best_score = score;
 			if (score > alpha && score < beta) {
 				alpha = score;
+				flag = EXACT;
+				best_move = m;
 			}
 			if (root) {
 				ti.pvtable[0][0] = m;
@@ -345,6 +352,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		}
 
 		if (score >= beta) {
+			flag = LOWER_BOUND;
 			break;
 		}
 	}
@@ -358,6 +366,9 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 			return 0;
 		}
 	}
+
+	// save to tt
+	ttable.store(pos.zobrist, best_score, VALUE_NONE, depth, flag, false, best_move);
 
 	return best_score;
 }

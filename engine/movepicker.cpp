@@ -35,8 +35,11 @@ std::pair<Move, int> pick_next(pzstd::vector<std::pair<Move, int>> &scores, int 
 	return {best_move, best_score};
 }
 
-MovePicker::MovePicker(Position &pos) : pos(pos) {
-	stage = MP_STAGE_GEN;
+MovePicker::MovePicker(Position &pos, Move tt_move) : pos(pos) {
+	if (tt_move != NullMove) {
+		this->tt_move = tt_move;
+	}
+	stage = MP_STAGE_TT;
 }
 
 MovePicker::MovePicker(Position &pos, bool skip_quiets) : pos(pos), qskip(skip_quiets) {
@@ -47,11 +50,20 @@ Move MovePicker::next() {
 	if (stage == MP_STAGE_DONE)
 		return NullMove;
 
+	if (stage == MP_STAGE_TT) {
+		stage = MP_STAGE_GEN;
+		if (tt_move != NullMove && pos.is_legal(tt_move)) {
+			return tt_move;
+		}
+	}
+
 	if (stage == MP_STAGE_GEN) {
 		stage = MP_STAGE_NOISY;
 		pos.legal_moves(moves);
 
 		for (Move move : moves) {
+			if (move == tt_move) continue; // already searched this move
+
 			int score = 0;
 
 			bool capt = pos.is_capture(move);
