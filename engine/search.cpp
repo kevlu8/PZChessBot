@@ -203,8 +203,65 @@ bool is_valid_score(Value score) {
  * TODO:
  * - Late move reduction (instead of reducing depth, we reduce the search window) (not a known technique, maybe worth trying?)
  */
-Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value beta, int side, int ply, bool pv = false) {
+template<bool pv>
+Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value beta, int ply) {
+	if (ply >= MAX_PLY)
+		return 0;
 
+	if (stop_search) return 0;
+
+	nodes[ti.id]++;
+
+	if (ti.is_main) {
+		if (nodes[ti.id].get() >= mx_nodes) {
+			stop_search = true;
+			return 0;
+		} else if ((nodes[ti.id].get() & 2047) == 0) {
+			auto elapsed = std::chrono::steady_clock::now() - start;
+			if (elapsed > std::chrono::milliseconds(mxtime)) {
+				stop_search = true;
+			}
+		}
+	}
+
+	Value stand_pat = eval(pos, ti.am);
+
+	if (stand_pat >= beta) return stand_pat;
+	if (stand_pat > alpha) alpha = stand_pat;
+
+	Value best_score = stand_pat;
+
+	MovePicker mp(pos, true);
+	for (Move m = mp.next(); m != NullMove; m = mp.next()) {
+		if (!pos.is_legal(m))
+			continue;
+
+		Position pos_after = pos;
+		pos_after.make_move(m);
+
+		ti.am.make_move(pos, m, pos_after);
+		ti.rp.push_hash(pos_after.zobrist_without_ep());
+
+		Value score = -quiesce<pv>(pos_after, ti, ss + 1, -beta, -alpha, ply + 1);
+
+		ti.rp.pop_hash();
+		ti.am.pop_move();
+
+		if (stop_search) return 0;
+
+		if (score >= beta) {
+			return score;
+		}
+
+		if (score > best_score) {
+			best_score = score;
+			if (score > alpha && score < beta) {
+				alpha = score;
+			}
+		}
+	}
+
+	return best_score;
 }
 
 template<bool pv, bool root=false>
@@ -212,8 +269,28 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 	if (ply >= MAX_PLY)
 		return 0;
 
+	// draw detection
+	if (!root && (pos.halfmove >= 100 || pos.insufficient_material() || ti.rp.threefold(ply, pos.zobrist_without_ep()))) {
+		if (pos.halfmove >= 100 && pos.checkers[pos.side]) {
+			// check that we are not mated as mate on the 50-move rule is still considered mate
+			pzstd::vector<Move> moves;
+			pos.legal_moves(moves);
+			for (Move m : moves) {
+				if (pos.is_legal(m))
+					return 0; // legal move exists so not mate
+			}
+			return -VALUE_MATE + ply;
+		}
+		return 0;
+	}
+
+	if (depth <= 0)
+		return quiesce<pv>(pos, ti, ss, alpha, beta, ply);
+
 	// check time management
 	if (stop_search) return 0;
+
+	nodes[ti.id]++;
 
 	if (ti.is_main) {
 		if (nodes[ti.id].get() >= mx_nodes) {
@@ -228,26 +305,6 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 	}
 
 	bool in_check = pos.checkers[pos.side];
-
-	// draw detection
-	if (!root && (pos.halfmove >= 100 || pos.insufficient_material() || ti.rp.threefold(ply, pos.zobrist_without_ep()))) {
-		if (pos.halfmove >= 100 && in_check) {
-			// check that we are not mated as mate on the 50-move rule is still considered mate
-			pzstd::vector<Move> moves;
-			pos.legal_moves(moves);
-			for (Move m : moves) {
-				if (pos.is_legal(m))
-					return 0; // legal move exists so not mate
-			}
-			return -VALUE_MATE + ply;
-		}
-		return 0;
-	}
-
-	nodes[ti.id]++;
-
-	if (depth <= 0)
-		return eval(pos, ti.am);
 
 	pzstd::vector<Move> moves;
 	pos.legal_moves(moves);

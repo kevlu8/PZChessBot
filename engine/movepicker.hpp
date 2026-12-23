@@ -45,6 +45,9 @@ enum MP_Stage {
 	MP_STAGE_NOISY,
 	MP_STAGE_QUIET,
 
+	MP_QS_GEN,
+	MP_QS_MOVES,
+
 	MP_STAGE_DONE,
 };
 
@@ -59,7 +62,8 @@ private:
 	bool qskip = false;
 
 public:
-	MovePicker(Position &pos);
+	MovePicker(Position &pos); // Standard constructor
+	MovePicker(Position &pos, bool skip_quiets); // QSearch constructor
 
 	Move next();
 
