@@ -208,25 +208,100 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 }
 
 template<bool pv, bool root=false>
-Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha = -VALUE_INFINITE, Value beta = VALUE_INFINITE, int side = 1, bool cutnode = false, int ply = 0) {
+Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, int ply = 0) {
+	if (ply >= MAX_PLY)
+		return 0;
 
-}
+	// check time management
+	if (stop_search) return 0;
 
-void iterativedeepening(Position &pos, ThreadInfo &ti, int depth) {
-	pzstd::vector<Move> moves;
-	pos.legal_moves(moves);
-	// random move lol
-	Move m = NullMove;
-	for (Move &move : moves) {
-		if (!pos.is_legal(move))
-			continue;
-		m = move;
-		break;
+	if (nodes[ti.id].get() >= mx_nodes) {
+		stop_search = true;
+		return 0;
+	} else if ((nodes[ti.id].get() & 2047) == 0) {
+		auto elapsed = std::chrono::steady_clock::now() - start;
+		if (elapsed > std::chrono::milliseconds(mxtime)) {
+			stop_search = true;
+		}
 	}
 
 	nodes[ti.id]++;
 
-	std::cout << "bestmove " << m.to_string() << std::endl;
+	if (depth <= 0)
+		return eval(pos, ti.am);
+
+	bool in_check = pos.checkers[pos.side];
+
+	pzstd::vector<Move> moves;
+	pos.legal_moves(moves);
+
+	int move_index = 0;
+
+	Value best_score = -VALUE_INFINITE;
+
+	for (Move m : moves) {
+		if (!pos.is_legal(m))
+			continue;
+
+		move_index++;
+
+		Position pos_after = pos;
+		pos_after.make_move(m);
+
+		ti.am.make_move(pos, m, pos_after);
+		ti.rp.push_hash(pos_after.zobrist_without_ep());
+
+		Value score = -negamax<pv>(pos_after, ti, ss + 1, depth - 1, ply + 1);
+
+		ti.rp.pop_hash();
+		ti.am.pop_move();
+
+		if (stop_search) return 0;
+
+		if (score > best_score) {
+			best_score = score;
+			if (root) {
+				ti.pvtable[0][ply] = m;
+				ti.pvlen[0] = ply + 1;
+			}
+		}
+	}
+
+	if (move_index == 0) { // no legal moves
+		if (in_check) {
+			// checkmate
+			return -VALUE_MATE + ply;
+		} else {
+			// stalemate
+			return 0;
+		}
+	}
+
+	return best_score;
+}
+
+void iterativedeepening(Position &pos, ThreadInfo &ti, int depth) {
+	Move best_move = NullMove;
+
+	for (int d = 1; d <= depth; d++) {
+		Value score = negamax<true, true>(pos, ti, ti.ss, d, 0);
+
+		if (stop_search) break;
+
+		auto elapsed = std::chrono::steady_clock::now() - start;
+		
+		std::cout << "info depth " << d << " score " << score_to_uci(score) << " nodes " << nodes[ti.id].get() << " nps "
+				  << int(nodes[ti.id].get() / (std::chrono::duration<double>(elapsed).count())) << " time "
+				  << std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count() << " pv";
+		for (int i = 0; i < ti.pvlen[0]; i++) {
+			std::cout << ' ' << ti.pvtable[0][i].to_string();
+		}
+		std::cout << std::endl;
+
+		best_move = ti.pvtable[0][0];
+	}
+
+	std::cout << "bestmove " << best_move.to_string() << std::endl;
 }
 
 void prepare_search(int64_t time, int64_t inc, int64_t movetime, int64_t maxnodes, bool quiet, uint16_t num) {

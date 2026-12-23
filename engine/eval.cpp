@@ -51,7 +51,7 @@ Value eval(Position &pos, AccumulatorManager &am) {
 	if (pos.side == WHITE) {
 		score = nnue_eval(nnue_network, am.current().w_acc, am.current().b_acc, am.current().w_threats, am.current().b_threats, nbucket);
 	} else {
-		score = -nnue_eval(nnue_network, am.current().b_acc, am.current().w_acc, am.current().b_threats, am.current().w_threats, nbucket);
+		score = nnue_eval(nnue_network, am.current().b_acc, am.current().w_acc, am.current().b_threats, am.current().w_threats, nbucket);
 	}
 
 	const int mat_phase = PawnValue * arch::popcnt(pos.piece_boards[PAWN]) + KnightValue * arch::popcnt(pos.piece_boards[KNIGHT]) +
