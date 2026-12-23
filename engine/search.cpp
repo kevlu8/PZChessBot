@@ -256,7 +256,8 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 
 	Value best_score = -VALUE_INFINITE;
 
-	for (Move m : moves) {
+	MovePicker mp(pos);
+	for (Move m = mp.next(); m != NullMove; m = mp.next()) {
 		if (!pos.is_legal(m))
 			continue;
 
