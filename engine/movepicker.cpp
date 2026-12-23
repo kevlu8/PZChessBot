@@ -39,6 +39,10 @@ MovePicker::MovePicker(Position &pos) : pos(pos) {
 	stage = MP_STAGE_GEN;
 }
 
+MovePicker::MovePicker(Position &pos, bool skip_quiets) : pos(pos), qskip(skip_quiets) {
+	stage = MP_QS_GEN;
+}
+
 Move MovePicker::next() {
 	if (stage == MP_STAGE_DONE)
 		return NullMove;
@@ -70,7 +74,7 @@ Move MovePicker::next() {
 	}
 
 	if (stage == MP_STAGE_NOISY) {
-		if (end == 0 || qskip) {
+		if (end == 0) {
 			stage = MP_STAGE_QUIET;
 			end = quiet_scores.size();
 			return next();
@@ -82,11 +86,49 @@ Move MovePicker::next() {
 	}
 
 	if (stage == MP_STAGE_QUIET) {
-		if (end == 0) {
+		if (end == 0 || qskip) {
 			stage = MP_STAGE_DONE;
 			return NullMove;
 		}
 		auto [move, score] = pick_next(quiet_scores, end);
+		if (move != NullMove) return move;
+		stage = MP_STAGE_DONE;
+	}
+
+	if (stage == MP_QS_GEN) {
+		stage = MP_QS_MOVES;
+		if (qskip) {
+			pos.captures(moves);
+		} else {
+			pos.legal_moves(moves);
+		}
+
+		for (Move move : moves) {
+			int score = 0;
+
+			bool capt = pos.is_capture(move);
+			bool promo = move.type() == PROMOTION;
+
+			if (capt) {
+				score += PieceValue[pos.mailbox[move.dst()] & 7] * 12 - PieceValue[pos.mailbox[move.src()] & 7];
+			} else if (promo) {
+				score += PieceValue[move.promotion() + KNIGHT] * 12 - PieceValue[pos.mailbox[move.src()] & 7];
+			} else {
+				continue;
+			}
+
+			noisy_scores.push_back({move, score});
+		}
+
+		end = noisy_scores.size();
+	}
+
+	if (stage == MP_QS_MOVES) {
+		if (end == 0) {
+			stage = MP_STAGE_DONE;
+			return NullMove;
+		}
+		auto [move, score] = pick_next(noisy_scores, end);
 		if (move != NullMove) return move;
 		stage = MP_STAGE_DONE;
 	}
