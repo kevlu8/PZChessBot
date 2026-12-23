@@ -41,6 +41,7 @@ enum MP_Stage {
 	// MP_QS_GEN,
 	// MP_QS_MOVES,
 
+	MP_STAGE_TT,
 	MP_STAGE_GEN,
 	MP_STAGE_NOISY,
 	MP_STAGE_QUIET,
@@ -56,13 +57,14 @@ private:
 	Position &pos;
 	pzstd::vector<Move> moves;
 	pzstd::vector<std::pair<Move, int>> noisy_scores, quiet_scores;
+	Move tt_move;
 	int end;
 
 	MP_Stage stage;
 	bool qskip = false;
 
 public:
-	MovePicker(Position &pos); // Standard constructor
+	MovePicker(Position &pos, Move tt_move); // Standard constructor
 	MovePicker(Position &pos, bool skip_quiets); // QSearch constructor
 
 	Move next();
