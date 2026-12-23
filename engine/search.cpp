@@ -215,22 +215,39 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, int ply = 0
 	// check time management
 	if (stop_search) return 0;
 
-	if (nodes[ti.id].get() >= mx_nodes) {
-		stop_search = true;
-		return 0;
-	} else if ((nodes[ti.id].get() & 2047) == 0) {
-		auto elapsed = std::chrono::steady_clock::now() - start;
-		if (elapsed > std::chrono::milliseconds(mxtime)) {
+	if (ti.is_main) {
+		if (nodes[ti.id].get() >= mx_nodes) {
 			stop_search = true;
+			return 0;
+		} else if ((nodes[ti.id].get() & 2047) == 0) {
+			auto elapsed = std::chrono::steady_clock::now() - start;
+			if (elapsed > std::chrono::milliseconds(mxtime)) {
+				stop_search = true;
+			}
 		}
+	}
+
+	bool in_check = pos.checkers[pos.side];
+
+	// draw detection
+	if (!root && (pos.halfmove >= 100 || pos.insufficient_material() || ti.rp.threefold(ply, pos.zobrist_without_ep()))) {
+		if (pos.halfmove >= 100 && in_check) {
+			// check that we are not mated as mate on the 50-move rule is still considered mate
+			pzstd::vector<Move> moves;
+			pos.legal_moves(moves);
+			for (Move m : moves) {
+				if (pos.is_legal(m))
+					return 0; // legal move exists so not mate
+			}
+			return -VALUE_MATE + ply;
+		}
+		return 0;
 	}
 
 	nodes[ti.id]++;
 
 	if (depth <= 0)
 		return eval(pos, ti.am);
-
-	bool in_check = pos.checkers[pos.side];
 
 	pzstd::vector<Move> moves;
 	pos.legal_moves(moves);
