@@ -77,8 +77,8 @@ TUNE(tm_hard_rem, 20, 0, 100, 4);
 TUNE(tm_hard_inc, 60, 0, 100, 4);
 TUNE(tm_soft_rem, 5, 0, 100, 2);
 TUNE(tm_soft_inc, 60, 0, 100, 4);
-TUNE(tm_node_base, 130, 80, 200, 8);
-TUNE(tm_node_mul, 100, 50, 200, 6);
+TUNE(tm_node_base, 140, 80, 200, 8);
+TUNE(tm_node_mul, 80, 50, 200, 6);
 
 TUNE(corr_ps, 166, 64, 256, 12);
 TUNE(corr_np, 173, 64, 256, 12);
