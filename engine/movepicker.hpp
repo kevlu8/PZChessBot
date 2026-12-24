@@ -43,8 +43,9 @@ enum MP_Stage {
 
 	MP_STAGE_TT,
 	MP_STAGE_GEN,
-	MP_STAGE_NOISY,
+	MP_STAGE_GOODNOISY,
 	MP_STAGE_QUIET,
+	MP_STAGE_BADNOISY,
 
 	MP_QS_GEN,
 	MP_QS_MOVES,
@@ -55,7 +56,7 @@ enum MP_Stage {
 class MovePicker {
 private:
 	Position &pos;
-	pzstd::vector<Move> moves;
+	pzstd::vector<Move> moves, bad_noisy;
 	pzstd::vector<std::pair<Move, int>> noisy_scores, quiet_scores;
 	Move tt_move;
 	int end, ply;
