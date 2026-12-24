@@ -19,9 +19,15 @@
 #include "history.hpp"
 #include "params.hpp"
 
+void update_entry(Value &entry, Value bonus) {
+	int cbonus = std::clamp(bonus, (Value)(-MAX_HISTORY), MAX_HISTORY);
+	entry += cbonus - entry * abs(cbonus) / MAX_HISTORY;
+}
+
 int History::get_history(Position &pos, Move move, int ply, SSEntry *line) {
 	int score = 0;
 	score += get_mainhist(pos, move);
+	score += get_conthist(pos, move, ply, line);
 	return score;
 }
 
@@ -31,6 +37,8 @@ int History::get_mainhist(Position &pos, Move move) {
 
 int History::get_conthist(Position &pos, Move move, int ply, SSEntry *line) {
 	int score = 0;
+	if ((line - 1)->cont_hist)
+		score += (line - 1)->cont_hist->hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()];
 	return score;
 }
 
@@ -46,26 +54,16 @@ void History::update_history(Position &pos, Move move, int ply, SSEntry *line, V
 }
 
 void History::update_mainhist(Position &pos, Move move, Value bonus) {
-	int cbonus = std::clamp(bonus, (Value)(-MAX_HISTORY), MAX_HISTORY);
-
-	auto update_entry = [=](Value &entry) {
-		entry += cbonus - entry * abs(cbonus) / MAX_HISTORY;
-	};
-
-	update_entry(history[pos.side][move.src()][move.dst()][pos.control(move.src(), !pos.side)][pos.control(move.dst(), !pos.side)]);
+	update_entry(history[pos.side][move.src()][move.dst()][pos.control(move.src(), !pos.side)][pos.control(move.dst(), !pos.side)], bonus);
 }
 
 void History::update_pawnhist(Position &pos, Move move, Value bonus) {
-	int cbonus = std::clamp(bonus, (Value)(-MAX_HISTORY), MAX_HISTORY);
-
-	auto update_entry = [=](Value &entry) {
-		entry += cbonus - entry * abs(cbonus) / MAX_HISTORY;
-	};
 
 }
 
 void History::update_conthist(Position &pos, Move move, int ply, SSEntry *line, Value bonus) {
-	int cbonus = std::clamp(bonus, (Value)(-MAX_HISTORY), MAX_HISTORY);
+	if ((line - 1)->cont_hist)
+		update_entry((line - 1)->cont_hist->hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()], bonus);
 }
 
 void History::update_capthist(Position &pos, Move move, Value bonus) {

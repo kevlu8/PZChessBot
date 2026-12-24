@@ -28,7 +28,7 @@
 #define PAWNHIST_SZ 1024
 
 struct ContHistEntry {
-	Value hist[2][7][64]; // [side][piecetype][to]
+	Value hist[2][6][64]; // [side][piecetype][to]
 
 	ContHistEntry() {
 		memset(hist, 0, sizeof(hist));
@@ -61,7 +61,7 @@ struct History {
 	 * in relation to previous move(s). This allows us to encode sequences of moves better
 	 * and judge the quality of moves based on their context.
 	 */
-	ContHistEntry cont_hist[2][7][64]; // [side][piece][to]
+	ContHistEntry cont_hist[2][6][64]; // [side][piece][to]
 
 	/**
 	 * Pawn history is a heuristic that tracks the effectiveness of moves based on the

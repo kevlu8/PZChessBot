@@ -240,6 +240,8 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 		if (best_score > -VALUE_INFINITE && !pos.see(m, qs_see()))
 			continue;
 
+		ss->cont_hist = &ti.thread_hist.cont_hist[pos.side][pos.mailbox[m.src()] & 7][m.dst()];
+
 		Position pos_after = pos;
 		pos_after.make_move(m);
 
@@ -250,6 +252,8 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 
 		ti.rp.pop_hash();
 		ti.am.pop_move();
+
+		ss->cont_hist = nullptr;
 
 		if (stop_search) return 0;
 
@@ -359,8 +363,12 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		/**
 		 * Null-move pruning
 		 */
+		ss->cont_hist = &ti.thread_hist.cont_hist[pos.side][PAWN][SQ_A1];
+
 		Position pos_after = pos;
 		pos_after.make_move(NullMove);
+
+		ss->cont_hist = nullptr;
 
 		int r = 5;
 		Value null_score = -negamax<false>(pos_after, ti, ss + 1, depth - 1 - r, -beta, -beta + 1, ply + 1);
@@ -407,6 +415,8 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 
 		move_index++;
 
+		ss->cont_hist = &ti.thread_hist.cont_hist[pos.side][pos.mailbox[m.src()] & 7][m.dst()];
+
 		Position pos_after = pos;
 		pos_after.make_move(m);
 
@@ -436,6 +446,8 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 
 		ti.rp.pop_hash();
 		ti.am.pop_move();
+
+		ss->cont_hist = nullptr;
 
 		if (stop_search) return 0;
 
