@@ -62,6 +62,10 @@ void handle_set(std::string optionname, std::string optionvalue);
 #endif
 
 // Tunables go below
+TUNE(hist_quad, 64, 0, 160, 20);
+TUNE(hist_lin, 5, 0, 10, 1);
+TUNE(hist_const, 100, 0, 200, 20);
+
 TUNE(corr_ps, 166, 64, 256, 12);
 TUNE(corr_np, 173, 64, 256, 12);
 TUNE(corr_maj, 73, 32, 128, 8);

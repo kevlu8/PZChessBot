@@ -137,7 +137,7 @@ Value tt_to_score(Value score, int ply) {
  * Get the history score bonus for a given depth
  */
 Value hist_bonus(int depth, int quad, int lin, int const_val) {
-	return std::min(1896, quad * depth * depth / 32 + lin * depth - const_val);
+	return std::min(1896, quad * depth * depth / 32 + lin * depth + const_val);
 }
 
 /**
@@ -330,7 +330,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 	Value best_score = -VALUE_INFINITE;
 	Move best_move = NullMove;
 
-	MovePicker mp(pos, tt_move);
+	MovePicker mp(pos, tt_move, &ti.thread_hist, ply, ss);
 	for (Move m = mp.next(); m != NullMove; m = mp.next()) {
 		if (!pos.is_legal(m))
 			continue;
@@ -379,6 +379,10 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 
 		if (score >= beta) {
 			flag = LOWER_BOUND;
+
+			// Update history
+			const int bonus = hist_bonus(depth, hist_quad(), hist_lin(), hist_const());
+			ti.thread_hist.update_history(pos, m, ply, ss, bonus);
 			break;
 		}
 	}

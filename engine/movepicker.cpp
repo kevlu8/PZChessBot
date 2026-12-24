@@ -35,7 +35,7 @@ std::pair<Move, int> pick_next(pzstd::vector<std::pair<Move, int>> &scores, int 
 	return {best_move, best_score};
 }
 
-MovePicker::MovePicker(Position &pos, Move tt_move) : pos(pos) {
+MovePicker::MovePicker(Position &pos, Move tt_move, History *hist, int ply, SSEntry *line) : pos(pos), history(hist), ply(ply), line(line) {
 	if (tt_move != NullMove) {
 		this->tt_move = tt_move;
 	}
@@ -74,7 +74,7 @@ Move MovePicker::next() {
 			} else if (promo) {
 				score += PieceValue[move.promotion() + KNIGHT] * 12 - PieceValue[pos.mailbox[move.src()] & 7];
 			} else {
-				score = 0;
+				score = history->get_history(pos, move, ply, line);
 				quiet_scores.push_back({move, score});
 				continue;
 			}
