@@ -224,14 +224,19 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 		}
 	}
 
-	Value stand_pat = eval(pos, ti.am);
+	bool in_check = pos.checkers[pos.side];
+
+	Value stand_pat = -VALUE_INFINITE;
+	if (!in_check) {
+		stand_pat = eval(pos, ti.am);
+	}
 
 	if (stand_pat >= beta) return stand_pat;
 	if (stand_pat > alpha) alpha = stand_pat;
 
 	Value best_score = stand_pat;
 
-	MovePicker mp(pos, true);
+	MovePicker mp(pos, !in_check, &ti.thread_hist, ply, ss);
 	for (Move m = mp.next(); m != NullMove; m = mp.next()) {
 		if (!pos.is_legal(m))
 			continue;
@@ -239,6 +244,8 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 		// QS SEE pruning
 		if (best_score > -VALUE_INFINITE && !pos.see(m, qs_see()))
 			continue;
+
+		mp.skip_quiets();
 
 		ss->cont_hist = &ti.thread_hist.cont_hist[pos.side][pos.mailbox[m.src()] & 7][m.dst()];
 
@@ -267,6 +274,11 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 				alpha = score;
 			}
 		}
+	}
+
+	if (best_score == -VALUE_INFINITE) {
+		if (in_check) return -VALUE_MATE + ply;
+		else return 0;
 	}
 
 	return best_score;
