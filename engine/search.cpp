@@ -423,6 +423,9 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		ti.am.make_move(pos, m, pos_after);
 		ti.rp.push_hash(pos_after.zobrist_without_ep());
 
+		uint64_t nodes_before = 0;
+		if (root) nodes_before = nodes[ti.id].get();
+
 		Value score = -VALUE_INFINITE;
 
 		// Principal Variation Search
@@ -448,6 +451,8 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		ti.am.pop_move();
 
 		ss->cont_hist = nullptr;
+
+		if (root) nodecnt[m.src()][m.dst()].fetch_add(nodes[ti.id].get() - nodes_before, std::memory_order_relaxed);
 
 		if (stop_search) return 0;
 
@@ -529,21 +534,34 @@ void iterativedeepening(Position &pos, ThreadInfo &ti, int depth) {
 
 		if (stop_search) break;
 
-		auto elapsed = std::chrono::steady_clock::now() - start;
-		
-		std::cout << "info depth " << d << " score " << score_to_uci(score) << " nodes " << nodes[ti.id].get() << " nps "
-				  << int(nodes[ti.id].get() / (std::chrono::duration<double>(elapsed).count())) << " time "
-				  << std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count() << " pv";
-		for (int i = 0; i < ti.pvlen[0]; i++) {
-			std::cout << ' ' << ti.pvtable[0][i].to_string();
-		}
-		std::cout << std::endl;
+		if (ti.is_main) {
+			auto elapsed = std::chrono::steady_clock::now() - start;
 
-		best_move = ti.pvtable[0][0];
+			uint64_t tot_nodes = 0;
+			for (int i = 0; i < num_threads; i++) {
+				tot_nodes += nodes[i].get();
+			}
+			
+			std::cout << "info depth " << d << " score " << score_to_uci(score) << " nodes " << tot_nodes << " nps "
+					<< int(tot_nodes / (std::chrono::duration<double>(elapsed).count())) << " time "
+					<< std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count() << " pv";
+			for (int i = 0; i < ti.pvlen[0]; i++) {
+				std::cout << ' ' << ti.pvtable[0][i].to_string();
+			}
+			std::cout << std::endl;
 
-		int soft_limit = remtime * (tm_soft_rem() / 100.0) + inc * (tm_soft_inc() / 100.0);
-		if (elapsed > std::chrono::milliseconds(soft_limit)) {
-			break;
+			best_move = ti.pvtable[0][0];
+
+			int soft_limit = remtime * (tm_soft_rem() / 100.0) + inc * (tm_soft_inc() / 100.0);
+
+			double soft_mul = 1.0;
+			uint64_t bm_nodes = nodecnt[best_move.src()][best_move.dst()].load(std::memory_order_relaxed);
+			soft_mul *= std::clamp((tm_node_base() - tm_node_mul() * bm_nodes / (double)tot_nodes) / 100.0, 0.8, 1.8);
+
+			if (elapsed > std::chrono::milliseconds(soft_limit) * soft_mul) {
+				stop_search = true;
+				break;
+			}
 		}
 	}
 
