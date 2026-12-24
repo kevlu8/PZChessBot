@@ -491,9 +491,29 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 
 void iterativedeepening(Position &pos, ThreadInfo &ti, int depth) {
 	Move best_move = NullMove;
+	Value score = -VALUE_INFINITE;
 
 	for (int d = 1; d <= depth; d++) {
-		Value score = negamax<true, true>(pos, ti, ti.ss, d);
+		if (d >= 4) {
+			// Aspiration windows
+			int cur_sz = asp_window();
+			int alpha = std::max(score - cur_sz, -VALUE_INFINITE);
+			int beta = std::min(score + cur_sz, (int)VALUE_INFINITE);
+			while (true) {
+				score = negamax<true, true>(pos, ti, ti.ss, d, alpha, beta);
+				if (stop_search) break;
+				
+				cur_sz *= 2;
+
+				if (score <= alpha) {
+					alpha = std::max(score - cur_sz, -VALUE_INFINITE);
+				} else if (score >= beta) {
+					beta = std::min(score + cur_sz, (int)VALUE_INFINITE);
+				} else {
+					break;
+				}
+			}
+		} else score = negamax<true, true>(pos, ti, ti.ss, d);
 
 		if (stop_search) break;
 

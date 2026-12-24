@@ -71,6 +71,7 @@ TUNE(lmr_b, 434, 0, 1024, 48);
 TUNE(hist_quad, 64, 0, 160, 20); // quantized to 32
 TUNE(hist_lin, 5, 0, 10, 1);
 TUNE(hist_const, 100, 0, 200, 20);
+TUNE(asp_window, 30, 0, 50, 5);
 
 TUNE(tm_hard_rem, 20, 0, 100, 4);
 TUNE(tm_hard_inc, 60, 0, 100, 4);
