@@ -392,6 +392,19 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		if (!pos.is_legal(m))
 			continue;
 
+		bool capt = pos.is_capture(m), promo = m.type() == PROMOTION;
+		bool quiet = !capt && !promo;
+
+		if (!root && best_score > -VALUE_INFINITE) {
+			// Move-loop pruning
+
+			// PVS SEE pruning
+			int see_thresh = quiet ? see_quiet() * depth : see_noisy() * depth;
+			if (depth <= 8 && !pos.see(m, see_thresh)) {
+				continue;
+			}
+		}
+
 		move_index++;
 
 		Position pos_after = pos;

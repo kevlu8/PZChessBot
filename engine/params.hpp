@@ -64,6 +64,8 @@ void handle_set(std::string optionname, std::string optionvalue);
 // Tunables go below
 TUNE(qs_see, 0, -20, 20, 4);
 TUNE(rfp_margin, 80, 20, 120, 15);
+TUNE(see_quiet, -60, -100, 0, 10);
+TUNE(see_noisy, -40, -80, 0, 8);
 TUNE(lmr_a, 788, 0, 1536, 64);
 TUNE(lmr_b, 434, 0, 1024, 48);
 TUNE(hist_quad, 64, 0, 160, 20); // quantized to 32
