@@ -453,7 +453,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 
 		if (score > best_score) {
 			best_score = score;
-			if (score > alpha && score < beta) {
+			if (score > alpha) {
 				alpha = score;
 				flag = EXACT;
 				best_move = m;
