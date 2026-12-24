@@ -324,6 +324,20 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 
 	bool in_check = pos.checkers[pos.side];
 
+	Value cur_eval = 0;
+	if (!in_check) {
+		cur_eval = eval(pos, ti.am);
+	}
+
+	if (!pv && !in_check && depth <= 7) {
+		/**
+		 * Reverse futility pruning
+		 */
+		int margin = rfp_margin() * depth;
+		if (cur_eval - margin >= beta)
+			return cur_eval;
+	}
+
 	int move_index = 0;
 	TTFlag flag = UPPER_BOUND;
 	
