@@ -26,7 +26,7 @@ int History::get_history(Position &pos, Move move, int ply, SSEntry *line) {
 }
 
 int History::get_mainhist(Position &pos, Move move) {
-	return history[pos.side][move.src()][move.dst()];
+	return history[pos.side][move.src()][move.dst()][pos.control(move.src(), !pos.side)][pos.control(move.dst(), !pos.side)];
 }
 
 int History::get_conthist(Position &pos, Move move, int ply, SSEntry *line) {
@@ -52,7 +52,7 @@ void History::update_mainhist(Position &pos, Move move, Value bonus) {
 		entry += cbonus - entry * abs(cbonus) / MAX_HISTORY;
 	};
 
-	update_entry(history[pos.side][move.src()][move.dst()]);
+	update_entry(history[pos.side][move.src()][move.dst()][pos.control(move.src(), !pos.side)][pos.control(move.dst(), !pos.side)]);
 }
 
 void History::update_pawnhist(Position &pos, Move move, Value bonus) {
