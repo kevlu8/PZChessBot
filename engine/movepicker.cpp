@@ -104,7 +104,7 @@ Move MovePicker::next() {
 		if (end == 0 || qskip) {
 			stage = MP_STAGE_BADNOISY;
 			end = 0;
-			return NullMove;
+			return next();
 		}
 		auto [move, score] = pick_next(quiet_scores, end);
 		if (move != NullMove) return move;
