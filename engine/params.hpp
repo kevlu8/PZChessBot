@@ -63,6 +63,8 @@ void handle_set(std::string optionname, std::string optionvalue);
 
 // Tunables go below
 TUNE(rfp_margin, 80, 20, 120, 15);
+TUNE(lmr_a, 788, 0, 1536, 64);
+TUNE(lmr_b, 434, 0, 1024, 48);
 TUNE(hist_quad, 64, 0, 160, 20);
 TUNE(hist_lin, 5, 0, 10, 1);
 TUNE(hist_const, 100, 0, 200, 20);

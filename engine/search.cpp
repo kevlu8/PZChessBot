@@ -64,12 +64,12 @@ uint64_t perft(Position &pos, int depth) {
  *
  * See https://www.chessprogramming.org/Late_Move_Reductions
  */
-uint16_t reduction[250][MAX_PLY+8];
+float lmr_factor[250][MAX_PLY+8];
 
 __attribute__((constructor(104))) void init_lmr() {
 	for (int i = 1; i < 250; i++) {
 		for (int d = 1; d <= MAX_PLY; d++) {
-			reduction[i][d] = (1.08 + log(i) * log(d) / 2.47) * 1024;
+			lmr_factor[i][d] = log(i) * log(d);
 		}
 	}
 }
@@ -379,7 +379,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		// Principal Variation Search
 		if (depth >= 2 && move_index >= 4) {
 			// Case 1: late moves in nodes
-			int r = 1024;
+			int r = lmr_a() + lmr_factor[move_index][depth] * lmr_b();
 
 			score = -negamax<false>(pos_after, ti, ss + 1, depth - 1 - r / 1024, -alpha - 1, -alpha, ply + 1);
 
