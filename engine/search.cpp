@@ -353,6 +353,15 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		}
 	}
 
+	if (!pv && !in_check && depth <= 7 && cur_eval + 200 * depth <= alpha) {
+		/**
+		 * Razoring
+		 */
+		Value score = quiesce<false>(pos, ti, ss, alpha, alpha + 1, ply);
+		if (score <= alpha)
+			return score;
+	}
+
 	int move_index = 0;
 	TTFlag flag = UPPER_BOUND;
 	
