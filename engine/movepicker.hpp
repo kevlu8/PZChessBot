@@ -58,13 +58,15 @@ private:
 	pzstd::vector<Move> moves;
 	pzstd::vector<std::pair<Move, int>> noisy_scores, quiet_scores;
 	Move tt_move;
-	int end;
+	int end, ply;
+	SSEntry *line;
+	History *history;
 
 	MP_Stage stage;
 	bool qskip = false;
 
 public:
-	MovePicker(Position &pos, Move tt_move); // Standard constructor
+	MovePicker(Position &pos, Move tt_move, History *hist, int ply, SSEntry *line); // Standard constructor
 	MovePicker(Position &pos, bool skip_quiets); // QSearch constructor
 
 	Move next();

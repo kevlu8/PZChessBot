@@ -54,7 +54,7 @@ struct History {
 	 * We store a history table for each side indexed by [src][dst].
 	 * We also store the threat information for each square, helping us identify moves better.
 	 */
-	Value history[2][64][64][2][2]; // [side][src][dst][src_threatened][dst_threatened]
+	Value history[2][64][64]; // [side][src][dst]
 
 	/**
 	 * Continuation history is a history heuristic that tracks the effectiveness of quiet moves
@@ -83,8 +83,9 @@ struct History {
 		memset(capthist, 0, sizeof(capthist));
 	}
 
-	int get_conthist(Position &pos, Move move, int ply, SSEntry *line);
 	int get_history(Position &pos, Move move, int ply, SSEntry *line);
+	int get_mainhist(Position &pos, Move move);
+	int get_conthist(Position &pos, Move move, int ply, SSEntry *line);
 	int get_capthist(Position &pos, Move move);
 
 	void update_history(Position &pos, Move move, int ply, SSEntry *line, Value bonus);

@@ -19,12 +19,17 @@
 #include "history.hpp"
 #include "params.hpp"
 
-int History::get_conthist(Position &pos, Move move, int ply, SSEntry *line) {
+int History::get_history(Position &pos, Move move, int ply, SSEntry *line) {
 	int score = 0;
+	score += get_mainhist(pos, move);
 	return score;
 }
 
-int History::get_history(Position &pos, Move move, int ply, SSEntry *line) {
+int History::get_mainhist(Position &pos, Move move) {
+	return history[pos.side][move.src()][move.dst()];
+}
+
+int History::get_conthist(Position &pos, Move move, int ply, SSEntry *line) {
 	int score = 0;
 	return score;
 }
@@ -47,6 +52,7 @@ void History::update_mainhist(Position &pos, Move move, Value bonus) {
 		entry += cbonus - entry * abs(cbonus) / MAX_HISTORY;
 	};
 
+	update_entry(history[pos.side][move.src()][move.dst()]);
 }
 
 void History::update_pawnhist(Position &pos, Move move, Value bonus) {
