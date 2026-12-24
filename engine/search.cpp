@@ -451,6 +451,11 @@ void iterativedeepening(Position &pos, ThreadInfo &ti, int depth) {
 		std::cout << std::endl;
 
 		best_move = ti.pvtable[0][0];
+
+		int soft_limit = remtime * 0.05 + inc * 0.6;
+		if (elapsed > std::chrono::milliseconds(soft_limit)) {
+			break;
+		}
 	}
 
 	std::cout << "bestmove " << best_move.to_string() << std::endl;
