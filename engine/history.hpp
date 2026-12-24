@@ -54,7 +54,7 @@ struct History {
 	 * We store a history table for each side indexed by [src][dst].
 	 * We also store the threat information for each square, helping us identify moves better.
 	 */
-	Value history[2][64][64]; // [side][src][dst]
+	Value history[2][64][64][2][2]; // [side][src][dst][src threat][dst threat]
 
 	/**
 	 * Continuation history is a history heuristic that tracks the effectiveness of quiet moves
