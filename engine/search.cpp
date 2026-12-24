@@ -338,6 +338,21 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 			return cur_eval;
 	}
 
+	if (!pv && !in_check && depth >= 2) {
+		/**
+		 * Null-move pruning
+		 */
+		Position pos_after = pos;
+		pos_after.make_move(NullMove);
+
+		int r = 5;
+		Value null_score = -negamax<false>(pos_after, ti, ss + 1, depth - 1 - r, -beta, -beta + 1, ply + 1);
+
+		if (null_score >= beta) {
+			return null_score;
+		}
+	}
+
 	int move_index = 0;
 	TTFlag flag = UPPER_BOUND;
 	
