@@ -416,7 +416,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		Value score = -VALUE_INFINITE;
 
 		// Principal Variation Search
-		if (depth >= 2 && move_index >= 4) {
+		if (depth >= 2 && move_index >= 2) {
 			// Case 1: late moves in nodes
 			int r = lmr_a() + lmr_factor[move_index][depth] * lmr_b();
 
