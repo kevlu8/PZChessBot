@@ -427,6 +427,12 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		if (!root && best_score > -VALUE_INFINITE) {
 			// Move-loop pruning
 
+			// Late move pruning
+			if (quiet && move_index >= 3 + 2 * depth * depth) {
+				mp.skip_quiets();
+				continue;
+			}
+
 			// PVS SEE pruning
 			int see_thresh = quiet ? see_quiet() * depth : see_noisy() * depth;
 			if (depth <= 8 && !pos.see(m, see_thresh)) {
