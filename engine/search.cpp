@@ -311,7 +311,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		tt_move = tt_entry->best_move;
 
 		// TT Cutoffs
-		if (!pv && tt_entry->depth >= depth) {
+		if (!pv && tt_entry->depth >= depth && is_valid_score(tt_entry->eval)) {
 			if (tt_entry->bound() == EXACT) {
 				return tt_entry->eval;
 			} else if (tt_entry->bound() == LOWER_BOUND) {
@@ -324,9 +324,15 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 
 	bool in_check = pos.checkers[pos.side];
 
-	Value cur_eval = 0;
+	Value cur_eval = 0, raw_eval = 0;
 	if (!in_check) {
-		cur_eval = eval(pos, ti.am);
+		if (tthit && is_valid_score(tt_entry->s_eval)) {
+			raw_eval = tt_entry->s_eval;
+		} else {
+			raw_eval = eval(pos, ti.am);
+			ttable.store(pos.zobrist, VALUE_NONE, raw_eval, 0, NONE, false, tt_move);
+		}
+		cur_eval = raw_eval;
 	}
 
 	if (!pv && !in_check && depth <= 7) {
@@ -454,7 +460,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 	}
 
 	// save to tt
-	ttable.store(pos.zobrist, best_score, VALUE_NONE, depth, flag, false, best_move);
+	ttable.store(pos.zobrist, best_score, raw_eval, depth, flag, false, best_move);
 
 	return best_score;
 }
