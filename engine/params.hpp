@@ -82,5 +82,4 @@ TUNE(corr_min, 71, 32, 128, 8);
 TUNE(corr_cont, 186, 64, 256, 16);
 TUNE(corr_cont2, 169, 64, 256, 16);
 TUNE(corr_threat, 86, 64, 256, 8);
-TUNE(probcut_see, 58, 0, 200, 10);
-TUNE(badnoisy_div, 56, 10, 100, 8);
+TUNE(badnoisy_threshold, -100, -200, 200, 10);

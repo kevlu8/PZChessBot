@@ -58,7 +58,7 @@ Move MovePicker::next() {
 	}
 
 	if (stage == MP_STAGE_GEN) {
-		stage = MP_STAGE_NOISY;
+		stage = MP_STAGE_GOODNOISY;
 		pos.legal_moves(moves);
 
 		for (Move move : moves) {
@@ -71,21 +71,24 @@ Move MovePicker::next() {
 
 			if (capt) {
 				score += PieceValue[pos.mailbox[move.dst()] & 7] * 12 - PieceValue[pos.mailbox[move.src()] & 7];
+				if (pos.see(move, badnoisy_threshold())) {
+					noisy_scores.push_back({move, score});
+				} else {
+					bad_noisy.push_back(move);
+				}
 			} else if (promo) {
 				score += PieceValue[move.promotion() + KNIGHT] * 12 - PieceValue[pos.mailbox[move.src()] & 7];
+				noisy_scores.push_back({move, score});
 			} else {
 				score = history->get_history(pos, move, ply, line);
 				quiet_scores.push_back({move, score});
-				continue;
 			}
-
-			noisy_scores.push_back({move, score}); // i know the flow of logic here is weird but that's how my brain works
 		}
 
 		end = noisy_scores.size();
 	}
 
-	if (stage == MP_STAGE_NOISY) {
+	if (stage == MP_STAGE_GOODNOISY) {
 		if (end == 0) {
 			stage = MP_STAGE_QUIET;
 			end = quiet_scores.size();
@@ -99,12 +102,23 @@ Move MovePicker::next() {
 
 	if (stage == MP_STAGE_QUIET) {
 		if (end == 0 || qskip) {
-			stage = MP_STAGE_DONE;
+			stage = MP_STAGE_BADNOISY;
+			end = 0;
 			return NullMove;
 		}
 		auto [move, score] = pick_next(quiet_scores, end);
 		if (move != NullMove) return move;
-		stage = MP_STAGE_DONE;
+		stage = MP_STAGE_BADNOISY;
+		end = 0;
+	}
+
+	if (stage == MP_STAGE_BADNOISY) {
+		if (end == bad_noisy.size()) {
+			stage = MP_STAGE_DONE;
+			return NullMove;
+		}
+		auto move = bad_noisy[end++];
+		return move;
 	}
 
 	if (stage == MP_QS_GEN) {
