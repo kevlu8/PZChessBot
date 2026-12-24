@@ -326,7 +326,7 @@ int main(int argc, char *argv[]) {
 			"3br1k1/p1pn3p/1p3n2/5pNq/2P1p3/1PN3PP/P2Q1PB1/4R1K1 w - - 0 23",
 			"2r2b2/5p2/5k2/p1r1pP2/P2pB3/1P3P2/K1P3R1/7R w - - 23 93",
 		};
-		int bench_depth = 6;
+		int bench_depth = 7;
 		if (argc == 3) {
 			// get bench depth
 			bench_depth = std::stoi(argv[2]);
