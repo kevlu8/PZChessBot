@@ -377,8 +377,13 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		// Principal Variation Search
 		if (depth >= 2 && move_index >= 4) {
 			// Case 1: late moves in nodes
+			int r = 1024;
 
-			score = -negamax<false>(pos_after, ti, ss + 1, depth - 1, -alpha - 1, -alpha, ply + 1);
+			score = -negamax<false>(pos_after, ti, ss + 1, depth - 1 - r / 1024, -alpha - 1, -alpha, ply + 1);
+
+			if (score > alpha) {
+				score = -negamax<false>(pos_after, ti, ss + 1, depth - 1, -alpha - 1, -alpha, ply + 1);
+			}
 		} else if (!pv || move_index > 1) {
 			// Case 2: early moves in nodes (in pv nodes, skips the first move; in nonpv, includes the first move)
 			score = -negamax<false>(pos_after, ti, ss + 1, depth - 1, -alpha - 1, -alpha, ply + 1);
