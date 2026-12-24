@@ -285,7 +285,7 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 }
 
 template<bool pv, bool root=false>
-Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha = -VALUE_INFINITE, Value beta = VALUE_INFINITE, int ply = 0) {
+Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha = -VALUE_INFINITE, Value beta = VALUE_INFINITE, int ply = 0, bool cutnode = false) {
 	if (ply >= MAX_PLY)
 		return 0;
 
@@ -387,7 +387,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		ss->cont_hist = nullptr;
 
 		int r = 5;
-		Value null_score = -negamax<false>(pos_after, ti, ss + 1, depth - 1 - r, -beta, -beta + 1, ply + 1);
+		Value null_score = -negamax<false>(pos_after, ti, ss + 1, depth - 1 - r, -beta, -beta + 1, ply + 1, false);
 
 		if (null_score >= beta) {
 			return null_score;
@@ -476,20 +476,22 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 			// Case 1: late moves in nodes
 			int r = lmr_a() + lmr_factor[move_index][depth] * lmr_b();
 
+			r += lmr_cutnode() * cutnode;
+
 			int search_depth = std::clamp(newdepth - r / 1024, 0, newdepth);
 
-			score = -negamax<false>(pos_after, ti, ss + 1, search_depth, -alpha - 1, -alpha, ply + 1);
+			score = -negamax<false>(pos_after, ti, ss + 1, search_depth, -alpha - 1, -alpha, ply + 1, true);
 
 			if (score > alpha) {
-				score = -negamax<false>(pos_after, ti, ss + 1, newdepth, -alpha - 1, -alpha, ply + 1);
+				score = -negamax<false>(pos_after, ti, ss + 1, newdepth, -alpha - 1, -alpha, ply + 1, !cutnode);
 			}
 		} else if (!pv || move_index > 1) {
 			// Case 2: early moves in nodes (in pv nodes, skips the first move; in nonpv, includes the first move)
-			score = -negamax<false>(pos_after, ti, ss + 1, newdepth, -alpha - 1, -alpha, ply + 1);
+			score = -negamax<false>(pos_after, ti, ss + 1, newdepth, -alpha - 1, -alpha, ply + 1, !cutnode);
 		}
 		if (pv && (move_index == 1 || score > alpha)) {
 			// Case 3: first move in pv nodes or score > alpha
-			score = -negamax<true>(pos_after, ti, ss + 1, newdepth, -beta, -alpha, ply + 1);
+			score = -negamax<true>(pos_after, ti, ss + 1, newdepth, -beta, -alpha, ply + 1, false);
 		}
 
 		ti.rp.pop_hash();
