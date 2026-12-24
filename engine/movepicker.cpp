@@ -42,7 +42,7 @@ MovePicker::MovePicker(Position &pos, Move tt_move, History *hist, int ply, SSEn
 	stage = MP_STAGE_TT;
 }
 
-MovePicker::MovePicker(Position &pos, bool skip_quiets) : pos(pos), qskip(skip_quiets) {
+MovePicker::MovePicker(Position &pos, bool skip_quiets, History *hist, int ply, SSEntry *line) : pos(pos), history(hist), ply(ply), line(line), qskip(skip_quiets) {
 	stage = MP_QS_GEN;
 }
 
@@ -136,11 +136,11 @@ Move MovePicker::next() {
 			bool promo = move.type() == PROMOTION;
 
 			if (capt) {
-				score += PieceValue[pos.mailbox[move.dst()] & 7] * 12 - PieceValue[pos.mailbox[move.src()] & 7];
+				score += 100000 + PieceValue[pos.mailbox[move.dst()] & 7] * 12 - PieceValue[pos.mailbox[move.src()] & 7];
 			} else if (promo) {
-				score += PieceValue[move.promotion() + KNIGHT] * 12 - PieceValue[pos.mailbox[move.src()] & 7];
+				score += 100000 + PieceValue[move.promotion() + KNIGHT] * 12 - PieceValue[pos.mailbox[move.src()] & 7];
 			} else {
-				continue;
+				score += history->get_history(pos, move, ply, line);
 			}
 
 			noisy_scores.push_back({move, score});
@@ -155,6 +155,12 @@ Move MovePicker::next() {
 			return NullMove;
 		}
 		auto [move, score] = pick_next(noisy_scores, end);
+		if (qskip) {
+			while (move != NullMove && !pos.is_capture(move)) {
+				auto [m, s] = pick_next(noisy_scores, end);
+				move = m;
+			}
+		}
 		if (move != NullMove) return move;
 		stage = MP_STAGE_DONE;
 	}
