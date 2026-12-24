@@ -312,6 +312,9 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		}
 	}
 
+	bool in_check = pos.checkers[pos.side];
+	bool excl = ss->excl != NullMove;
+
 	auto tt_entry = ttable.probe(pos.zobrist);
 	Move tt_move = NullMove;
 	bool tthit = tt_entry.has_value();
@@ -319,7 +322,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		tt_move = tt_entry->best_move;
 
 		// TT Cutoffs
-		if (!pv && tt_entry->depth >= depth && is_valid_score(tt_entry->eval)) {
+		if (!excl && !pv && tt_entry->depth >= depth && is_valid_score(tt_entry->eval)) {
 			if (tt_entry->bound() == EXACT) {
 				return tt_entry->eval;
 			} else if (tt_entry->bound() == LOWER_BOUND) {
@@ -329,8 +332,6 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 			}
 		}
 	}
-
-	bool in_check = pos.checkers[pos.side];
 
 	Value cur_eval = 0, raw_eval = 0;
 	if (!in_check) {
@@ -350,7 +351,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		depth--;
 	}
 
-	if (!pv && !in_check && depth <= 7) {
+	if (!pv && !excl && !in_check && depth <= 7) {
 		/**
 		 * Reverse futility pruning
 		 */
@@ -359,7 +360,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 			return cur_eval;
 	}
 
-	if (!pv && !in_check && depth >= 2) {
+	if (!pv && !excl && !in_check && depth >= 2) {
 		/**
 		 * Null-move pruning
 		 */
@@ -378,7 +379,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		}
 	}
 
-	if (!pv && !in_check && depth <= 7 && cur_eval + 200 * depth <= alpha) {
+	if (!pv && !excl && !in_check && depth <= 7 && cur_eval + 200 * depth <= alpha) {
 		/**
 		 * Razoring
 		 */
@@ -400,8 +401,28 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		if (!pos.is_legal(m))
 			continue;
 
+		if (m == ss->excl)
+			continue;
+
 		bool capt = pos.is_capture(m), promo = m.type() == PROMOTION;
 		bool quiet = !capt && !promo;
+
+		int extension = 0;
+		if (!excl && tthit && m == tt_move && depth >= 7 && tt_entry->depth >= depth - 3 && tt_entry->bound() != UPPER_BOUND
+			&& is_valid_score(tt_entry->eval)) {
+			/**
+			 * Singular extensions
+			 */
+			Value s_beta = tt_entry->eval - se_margin() * depth / 32;
+			
+			ss->excl = m;
+			Value s_score = negamax<false>(pos, ti, ss, depth / 2, s_beta - 1, s_beta, ply);
+			ss->excl = NullMove;
+
+			if (s_score < s_beta) {
+				extension = 1;
+			}
+		}
 
 		if (!root && best_score > -VALUE_INFINITE) {
 			// Move-loop pruning
@@ -428,23 +449,26 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 
 		Value score = -VALUE_INFINITE;
 
+		int newdepth = depth - 1 + extension;
 		// Principal Variation Search
 		if (depth >= 2 && move_index >= 4) {
 			// Case 1: late moves in nodes
 			int r = lmr_a() + lmr_factor[move_index][depth] * lmr_b();
 
-			score = -negamax<false>(pos_after, ti, ss + 1, depth - 1 - r / 1024, -alpha - 1, -alpha, ply + 1);
+			int search_depth = std::clamp(newdepth - r / 1024, 0, newdepth);
+
+			score = -negamax<false>(pos_after, ti, ss + 1, search_depth, -alpha - 1, -alpha, ply + 1);
 
 			if (score > alpha) {
-				score = -negamax<false>(pos_after, ti, ss + 1, depth - 1, -alpha - 1, -alpha, ply + 1);
+				score = -negamax<false>(pos_after, ti, ss + 1, newdepth, -alpha - 1, -alpha, ply + 1);
 			}
 		} else if (!pv || move_index > 1) {
 			// Case 2: early moves in nodes (in pv nodes, skips the first move; in nonpv, includes the first move)
-			score = -negamax<false>(pos_after, ti, ss + 1, depth - 1, -alpha - 1, -alpha, ply + 1);
+			score = -negamax<false>(pos_after, ti, ss + 1, newdepth, -alpha - 1, -alpha, ply + 1);
 		}
 		if (pv && (move_index == 1 || score > alpha)) {
 			// Case 3: first move in pv nodes or score > alpha
-			score = -negamax<true>(pos_after, ti, ss + 1, depth - 1, -beta, -alpha, ply + 1);
+			score = -negamax<true>(pos_after, ti, ss + 1, newdepth, -beta, -alpha, ply + 1);
 		}
 
 		ti.rp.pop_hash();
@@ -491,17 +515,14 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 	}
 
 	if (move_index == 0) { // no legal moves
-		if (in_check) {
-			// checkmate
-			return -VALUE_MATE + ply;
-		} else {
-			// stalemate
-			return 0;
-		}
+		if (excl) return alpha;
+		else if (in_check) return -VALUE_MATE + ply; // checkmate
+		else return 0; // stalemate
 	}
 
 	// save to tt
-	ttable.store(pos.zobrist, best_score, raw_eval, depth, flag, false, best_move);
+	if (!excl)
+		ttable.store(pos.zobrist, best_score, raw_eval, depth, flag, false, best_move);
 
 	return best_score;
 }
