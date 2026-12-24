@@ -306,8 +306,20 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 
 	auto tt_entry = ttable.probe(pos.zobrist);
 	Move tt_move = NullMove;
-	if (tt_entry.has_value()) {
+	bool tthit = tt_entry.has_value();
+	if (tthit) {
 		tt_move = tt_entry->best_move;
+
+		// TT Cutoffs
+		if (!pv && tt_entry->depth >= depth) {
+			if (tt_entry->bound() == EXACT) {
+				return tt_entry->eval;
+			} else if (tt_entry->bound() == LOWER_BOUND) {
+				if (tt_entry->eval >= beta) return tt_entry->eval;
+			} else if (tt_entry->bound() == UPPER_BOUND) {
+				if (tt_entry->eval <= alpha) return tt_entry->eval;
+			}
+		}
 	}
 
 	bool in_check = pos.checkers[pos.side];
