@@ -470,7 +470,7 @@ void iterativedeepening(Position &pos, ThreadInfo &ti, int depth) {
 
 		best_move = ti.pvtable[0][0];
 
-		int soft_limit = remtime * 0.05 + inc * 0.6;
+		int soft_limit = remtime * (tm_soft_rem() / 100.0) + inc * (tm_soft_inc() / 100.0);
 		if (elapsed > std::chrono::milliseconds(soft_limit)) {
 			break;
 		}
@@ -484,7 +484,7 @@ void prepare_search(int64_t time, int64_t inc, int64_t movetime, int64_t maxnode
 		for (int j = 0; j < 64; j++)
 			nodecnt[i][j] = 0;
 
-	mxtime = std::min((double)movetime, std::min((double)time, time * 0.2 + inc * 0.6));
+	mxtime = std::min((double)movetime, std::min((double)time, time * (tm_hard_rem() / 100.0) + inc * (tm_hard_inc() / 100.0)));
 	remtime = time;
 	::inc = inc;
 	mx_nodes = maxnodes;
