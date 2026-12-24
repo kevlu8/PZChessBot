@@ -359,6 +359,8 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 	Value best_score = -VALUE_INFINITE;
 	Move best_move = NullMove;
 
+	pzstd::vector<Move> quiets, noisies;
+
 	MovePicker mp(pos, tt_move, &ti.thread_hist, ply, ss);
 	for (Move m = mp.next(); m != NullMove; m = mp.next()) {
 		if (!pos.is_legal(m))
@@ -417,7 +419,18 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 			// Update history
 			const int bonus = hist_bonus(depth, hist_quad(), hist_lin(), hist_const());
 			ti.thread_hist.update_history(pos, m, ply, ss, bonus);
+
+			for (int i = 0; i < quiets.size(); i++) {
+				ti.thread_hist.update_history(pos, quiets[i], ply, ss, -bonus);
+			}
+
 			break;
+		}
+
+		if (pos.is_capture(m)) {
+			noisies.push_back(m);
+		} else {
+			quiets.push_back(m);
 		}
 	}
 
