@@ -62,6 +62,7 @@ void handle_set(std::string optionname, std::string optionvalue);
 #endif
 
 // Tunables go below
+TUNE(qs_see, 0, -20, 20, 4);
 TUNE(rfp_margin, 80, 20, 120, 15);
 TUNE(lmr_a, 788, 0, 1536, 64);
 TUNE(lmr_b, 434, 0, 1024, 48);

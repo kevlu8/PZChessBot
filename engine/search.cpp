@@ -236,6 +236,10 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 		if (!pos.is_legal(m))
 			continue;
 
+		// QS SEE pruning
+		if (best_score > -VALUE_INFINITE && !pos.see(m, qs_see()))
+			continue;
+
 		Position pos_after = pos;
 		pos_after.make_move(m);
 
