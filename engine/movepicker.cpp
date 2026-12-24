@@ -52,7 +52,7 @@ Move MovePicker::next() {
 
 	if (stage == MP_STAGE_TT) {
 		stage = MP_STAGE_GEN;
-		if (tt_move != NullMove && pos.is_legal(tt_move)) {
+		if (tt_move != NullMove && pos.is_pseudolegal(tt_move)) {
 			return tt_move;
 		}
 	}
