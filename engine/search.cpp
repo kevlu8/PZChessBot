@@ -329,6 +329,13 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		cur_eval = eval(pos, ti.am);
 	}
 
+	if (pv && depth >= 7 && tt_move == NullMove) {
+		/**
+		 * Internal iterative reductions
+		 */
+		depth--;
+	}
+
 	if (!pv && !in_check && depth <= 7) {
 		/**
 		 * Reverse futility pruning
