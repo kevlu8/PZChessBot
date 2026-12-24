@@ -362,8 +362,8 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		Position pos_after = pos;
 		pos_after.make_move(NullMove);
 
-		int r = 5;
-		Value null_score = -negamax<false>(pos_after, ti, ss + 1, depth - 1 - r, -beta, -beta + 1, ply + 1);
+		int r = 5 + depth / 4;
+		Value null_score = -negamax<false>(pos_after, ti, ss + 1, depth - r, -beta, -beta + 1, ply + 1);
 
 		if (null_score >= beta) {
 			return null_score;
