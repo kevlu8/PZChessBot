@@ -451,6 +451,8 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 
 	pzstd::vector<Move> quiets, noisies;
 
+	(ss + 1)->cutoffcnt = 0;
+
 	MovePicker mp(pos, tt_move, &ti.thread_hist, ply, ss);
 	for (Move m = mp.next(); m != NullMove; m = mp.next()) {
 		if (!pos.is_legal(m))
@@ -536,6 +538,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 			int r = lmr_a() + lmr_factor[move_index][depth] * lmr_b();
 
 			r += lmr_cutnode() * cutnode;
+			r += lmr_cutoffcnt() * ((ss + 1)->cutoffcnt > 3);
 
 			int search_depth = std::clamp(newdepth - r / 1024, 0, newdepth);
 
@@ -577,6 +580,8 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 
 		if (score >= beta) {
 			flag = LOWER_BOUND;
+
+			ss->cutoffcnt++;
 
 			// Update history
 			const int bonus = hist_bonus(depth, hist_quad(), hist_lin(), hist_const());
