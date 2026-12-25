@@ -70,14 +70,14 @@ Move MovePicker::next() {
 			bool promo = move.type() == PROMOTION;
 
 			if (capt) {
-				score += PieceValue[pos.mailbox[move.dst()] & 7] * 12 - PieceValue[pos.mailbox[move.src()] & 7];
+				score += MVV[pos.mailbox[move.dst()] & 7] + history->get_capthist(pos, move);
 				if (pos.see(move, badnoisy_threshold())) {
 					noisy_scores.push_back({move, score});
 				} else {
 					bad_noisy.push_back(move);
 				}
 			} else if (promo) {
-				score += PieceValue[move.promotion() + KNIGHT] * 12 - PieceValue[pos.mailbox[move.src()] & 7];
+				score += MVV[move.promotion() + KNIGHT] + history->get_capthist(pos, move);
 				noisy_scores.push_back({move, score});
 			} else {
 				score = history->get_history(pos, move, ply, line);

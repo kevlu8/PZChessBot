@@ -74,7 +74,7 @@ struct History {
 	 * Capture history is a heuristic similar to the history heuristic, but it's used for
 	 * captures. It basically replaces LVA.
 	 */
-	Value capthist[2][6][6][64]; // [piece][captured][dst]
+	Value capthist[2][6][6][64]; // [side][piece][captured][dst]
 
 	History() {
 		memset(history, 0, sizeof(history));
