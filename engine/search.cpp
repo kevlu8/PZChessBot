@@ -402,7 +402,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		}
 	}
 
-	if (!pv && !excl && !in_check && depth <= 7 && cur_eval + 200 * depth <= alpha) {
+	if (!pv && !excl && !in_check && depth <= 7 && cur_eval + razor_margin() * depth <= alpha) {
 		/**
 		 * Razoring
 		 */
@@ -456,7 +456,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 			// Move-loop pruning
 
 			// Late move pruning
-			if (quiet && move_index >= 3 + 2 * depth * depth) {
+			if (quiet && move_index >= (3 + 2 * depth * depth) / (2 - improving)) {
 				mp.skip_quiets();
 				continue;
 			}

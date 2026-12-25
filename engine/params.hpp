@@ -65,6 +65,7 @@ void handle_set(std::string optionname, std::string optionvalue);
 TUNE(qs_see, 0, -20, 20, 4);
 TUNE(rfp_margin, 80, 20, 120, 15);
 TUNE(rfp_improving, 20, 0, 40, 5);
+TUNE(razor_margin, 200, 0, 400, 20);
 TUNE(se_margin, 128, 32, 256, 16); // quantized to 32
 TUNE(fut_base, 360, 0, 800, 40);
 TUNE(fut_mul, 80, 0, 200, 20);
