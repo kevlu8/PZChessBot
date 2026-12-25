@@ -228,7 +228,8 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 
 	auto tt_entry = ttable.probe(pos.zobrist);
 	Move tt_move = NullMove;
-	if (tt_entry.has_value()) {
+	bool tthit = tt_entry.has_value();
+	if (tthit) {
 		tt_move = tt_entry->best_move;
 		if (is_valid_score(tt_entry->eval)) {
 			Value tt_eval = tt_to_score(tt_entry->eval, ply);
@@ -243,8 +244,15 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 	}
 
 	Value stand_pat = -VALUE_INFINITE;
+	Value raw_eval = -VALUE_INFINITE;
 	if (!in_check) {
-		stand_pat = eval(pos, ti.am);
+		if (tthit && is_valid_score(tt_entry->s_eval)) {
+			raw_eval = tt_entry->s_eval;
+		} else {
+			raw_eval = eval(pos, ti.am);
+			ttable.store(pos.zobrist, VALUE_NONE, raw_eval, 0, NONE, false, tt_move);
+		}
+		stand_pat = raw_eval;
 		ti.thread_corrhist.apply_correction(pos, ss, ply, stand_pat);
 	}
 
@@ -252,6 +260,9 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 	if (stand_pat > alpha) alpha = stand_pat;
 
 	Value best_score = stand_pat;
+	Move best_move = NullMove;
+
+	TTFlag flag = UPPER_BOUND;
 
 	MovePicker mp(pos, !in_check, &ti.thread_hist, ply, ss);
 	for (Move m = mp.next(); m != NullMove; m = mp.next()) {
@@ -281,15 +292,18 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 
 		if (stop_search) return 0;
 
-		if (score >= beta) {
-			return score;
-		}
-
 		if (score > best_score) {
 			best_score = score;
-			if (score > alpha && score < beta) {
+			if (score > alpha) {
+				flag = EXACT;
 				alpha = score;
+				best_move = m;
 			}
+		}
+
+		if (score >= beta) {
+			flag = LOWER_BOUND;
+			break;
 		}
 	}
 
@@ -297,6 +311,8 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 		if (in_check) return -VALUE_MATE + ply;
 		else return 0;
 	}
+
+	ttable.store(pos.zobrist, score_to_tt(best_score, ply), raw_eval, 0, flag, false, best_move);
 
 	return best_score;
 }
