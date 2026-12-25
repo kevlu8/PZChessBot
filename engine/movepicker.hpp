@@ -34,6 +34,7 @@ enum MP_Stage {
 	MP_STAGE_QUIET,
 	MP_STAGE_BADNOISY,
 
+	MP_QS_TT,
 	MP_QS_GEN,
 	MP_QS_MOVES,
 
@@ -55,7 +56,7 @@ private:
 
 public:
 	MovePicker(Position &pos, Move tt_move, History *hist, int ply, SSEntry *line); // Standard constructor
-	MovePicker(Position &pos, bool skip_quiets, History *hist, int ply, SSEntry *line); // QSearch constructor
+	MovePicker(Position &pos, bool skip_quiets, Move tt_move, History *hist, int ply, SSEntry *line); // QSearch constructor
 
 	Move next();
 

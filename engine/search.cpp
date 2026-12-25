@@ -264,7 +264,7 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 
 	TTFlag flag = UPPER_BOUND;
 
-	MovePicker mp(pos, !in_check, &ti.thread_hist, ply, ss);
+	MovePicker mp(pos, !in_check, tt_move, &ti.thread_hist, ply, ss);
 	for (Move m = mp.next(); m != NullMove; m = mp.next()) {
 		if (!pos.is_legal(m))
 			continue;

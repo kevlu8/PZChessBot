@@ -42,8 +42,15 @@ MovePicker::MovePicker(Position &pos, Move tt_move, History *hist, int ply, SSEn
 	stage = MP_STAGE_TT;
 }
 
-MovePicker::MovePicker(Position &pos, bool skip_quiets, History *hist, int ply, SSEntry *line) : pos(pos), history(hist), ply(ply), line(line), qskip(skip_quiets) {
-	stage = MP_QS_GEN;
+MovePicker::MovePicker(Position &pos, bool skip_quiets, Move tt_move, History *hist, int ply, SSEntry *line) : pos(pos), history(hist), ply(ply), line(line), qskip(skip_quiets) {
+	if (tt_move != NullMove) {
+		if (skip_quiets && !pos.is_capture(tt_move)) {
+			this->tt_move = NullMove;
+		} else {
+			this->tt_move = tt_move;
+		}
+	}
+	stage = MP_QS_TT;
 }
 
 Move MovePicker::next() {
@@ -121,6 +128,13 @@ Move MovePicker::next() {
 		}
 		auto move = bad_noisy[end++];
 		return move;
+	}
+
+	if (stage == MP_QS_TT) {
+		stage = MP_QS_GEN;
+		if (tt_move != NullMove && pos.is_pseudolegal(tt_move)) {
+			return tt_move;
+		}
 	}
 
 	if (stage == MP_QS_GEN) {
