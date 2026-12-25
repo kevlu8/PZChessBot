@@ -67,6 +67,7 @@ TUNE(rfp_margin, 80, 20, 120, 15);
 TUNE(se_margin, 128, 32, 256, 16); // quantized to 32
 TUNE(fut_base, 360, 0, 800, 40);
 TUNE(fut_mul, 80, 0, 200, 20);
+TUNE(dext_base, 32, 0, 64, 4);
 TUNE(see_quiet, -60, -100, 0, 10);
 TUNE(see_noisy, -40, -80, 0, 8);
 TUNE(lmr_a, 788, 0, 1536, 64);

@@ -438,6 +438,11 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 
 			if (s_score < s_beta) {
 				extension = 1;
+
+				// Double extension
+				int dext_margin = dext_base();
+				if (!pv && s_score < s_beta - dext_margin)
+					extension = 2;
 			}
 		}
 
