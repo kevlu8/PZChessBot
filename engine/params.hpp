@@ -89,4 +89,6 @@ TUNE(tm_node_mul, 100, 50, 200, 6);
 
 TUNE(corr_pawn, 128, 0, 256, 16);
 TUNE(corr_np, 128, 0, 256, 16);
+TUNE(corr_maj, 64, 0, 128, 16);
+TUNE(corr_min, 64, 0, 128, 16);
 TUNE(badnoisy_threshold, -100, -200, 200, 10);
