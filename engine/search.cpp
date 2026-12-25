@@ -448,6 +448,13 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 				continue;
 			}
 
+			// Futility pruning
+			Value futility = cur_eval + fut_base() + fut_mul() * depth;
+			if (quiet && !in_check && depth <= 8 && futility <= alpha) {
+				mp.skip_quiets();
+				continue;
+			}
+
 			// PVS SEE pruning
 			int see_thresh = quiet ? see_quiet() * depth : see_noisy() * depth;
 			if (depth <= 8 && !pos.see(m, see_thresh)) {
