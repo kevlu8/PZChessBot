@@ -627,9 +627,10 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 
 void iterativedeepening(Position &pos, ThreadInfo &ti, int depth) {
 	Move best_move = NullMove;
-	Value score = -VALUE_INFINITE;
+	Value score = -VALUE_INFINITE, prev_score = -VALUE_INFINITE;
 
 	int consec_bm = 1;
+	int consec_eval = 0;
 
 	for (int d = 1; d <= depth; d++) {
 		if (d >= 4) {
@@ -677,6 +678,14 @@ void iterativedeepening(Position &pos, ThreadInfo &ti, int depth) {
 				consec_bm++;
 			}
 
+			if (abs(score - prev_score) <= tm_eval_stab()) {
+				consec_eval++;
+			} else {
+				consec_eval = 0;
+			}
+
+			prev_score = score;
+
 			best_move = ti.pvtable[0][0];
 
 			int soft_limit = remtime * (tm_soft_rem() / 100.0) + inc * (tm_soft_inc() / 100.0);
@@ -688,6 +697,9 @@ void iterativedeepening(Position &pos, ThreadInfo &ti, int depth) {
 			if (d >= 6) {
 				int bm_stab = tm_bm_base() - tm_bm_mul() * consec_bm;
 				soft_mul *= std::clamp(bm_stab / 100.0, 0.8, 1.8);
+
+				int eval_stab = tm_eval_base() - tm_eval_mul() * consec_eval;
+				soft_mul *= std::clamp(eval_stab / 100.0, 0.8, 1.8);
 			}
 
 			if (elapsed > std::chrono::milliseconds(soft_limit) * soft_mul) {
