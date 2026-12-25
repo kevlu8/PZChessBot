@@ -38,11 +38,11 @@ int History::get_mainhist(Position &pos, Move move) {
 int History::get_conthist(Position &pos, Move move, int ply, SSEntry *line) {
 	int score = 0;
 	if ((line - 1)->cont_hist)
-		score += (line - 1)->cont_hist->hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()];
+		score += ch1() * (line - 1)->cont_hist->hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()] / 128;
 	if ((line - 2)->cont_hist)
-		score += (line - 2)->cont_hist->hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()];
+		score += ch2() * (line - 2)->cont_hist->hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()] / 128;
 	if ((line - 4)->cont_hist)
-		score += (line - 4)->cont_hist->hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()];
+		score += ch4() * (line - 4)->cont_hist->hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()] / 128;
 	return score;
 }
 

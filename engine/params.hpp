@@ -88,6 +88,11 @@ TUNE(tm_soft_inc, 60, 0, 100, 4);
 TUNE(tm_node_base, 130, 80, 200, 8);
 TUNE(tm_node_mul, 100, 50, 200, 6);
 
+TUNE(ch1, 128, 0, 256, 16); // quantized to 128
+TUNE(ch2, 128, 0, 256, 16); // quantized to 128
+TUNE(ch4, 128, 0, 256, 16); // quantized to 128
+
 TUNE(corr_pawn, 128, 0, 256, 16);
 TUNE(corr_np, 128, 0, 256, 16);
+
 TUNE(badnoisy_div, 50, 1, 100, 8);
