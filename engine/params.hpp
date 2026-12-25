@@ -80,6 +80,9 @@ TUNE(lmr_cutnode, 1024, 0, 2048, 128);
 TUNE(hist_quad, 128, 0, 256, 20); // quantized to 32
 TUNE(hist_lin, 120, 0, 256, 20);
 TUNE(hist_const, 0, -200, 200, 20);
+TUNE(postlmr_quad, 128, 0, 256, 20); // quantized to 32
+TUNE(postlmr_lin, 120, 0, 256, 20);
+TUNE(postlmr_const, 0, -200, 200, 20);
 TUNE(asp_window, 30, 0, 50, 5);
 
 TUNE(tm_hard_rem, 20, 0, 100, 4);
