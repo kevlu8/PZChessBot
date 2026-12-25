@@ -67,6 +67,7 @@ TUNE(rfp_margin, 80, 20, 120, 15);
 TUNE(rfp_improving, 20, 0, 40, 5);
 TUNE(razor_margin, 200, 0, 400, 20);
 TUNE(se_margin, 128, 32, 256, 16); // quantized to 32
+TUNE(hp_margin, 2000, 0, 4000, 200);
 TUNE(fut_base, 360, 0, 800, 40);
 TUNE(fut_mul, 80, 0, 200, 20);
 TUNE(dext_base, 32, 0, 64, 4);
@@ -75,9 +76,9 @@ TUNE(see_noisy, -40, -80, 0, 8);
 TUNE(lmr_a, 788, 0, 1536, 64);
 TUNE(lmr_b, 434, 0, 1024, 48);
 TUNE(lmr_cutnode, 1024, 0, 2048, 128);
-TUNE(hist_quad, 64, 0, 160, 20); // quantized to 32
-TUNE(hist_lin, 5, 0, 10, 1);
-TUNE(hist_const, 100, 0, 200, 20);
+TUNE(hist_quad, 128, 0, 256, 20); // quantized to 32
+TUNE(hist_lin, 120, 0, 256, 20);
+TUNE(hist_const, 0, -200, 200, 20);
 TUNE(asp_window, 30, 0, 50, 5);
 
 TUNE(tm_hard_rem, 20, 0, 100, 4);

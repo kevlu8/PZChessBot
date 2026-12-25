@@ -452,11 +452,18 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 			}
 		}
 
+		int hist = quiet ? ti.thread_hist.get_history(pos, m, ply, ss) : ti.thread_hist.get_capthist(pos, m);
 		if (!root && best_score > -VALUE_INFINITE) {
 			// Move-loop pruning
 
 			// Late move pruning
 			if (quiet && move_index >= (3 + 2 * depth * depth) / (2 - improving)) {
+				mp.skip_quiets();
+				continue;
+			}
+
+			// History pruning
+			if (quiet && depth <= 8 && hist < -hp_margin() * depth) {
 				mp.skip_quiets();
 				continue;
 			}
