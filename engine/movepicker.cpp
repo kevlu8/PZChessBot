@@ -138,9 +138,9 @@ Move MovePicker::next() {
 			bool promo = move.type() == PROMOTION;
 
 			if (capt) {
-				score += 100000 + PieceValue[pos.mailbox[move.dst()] & 7] * 12 - PieceValue[pos.mailbox[move.src()] & 7];
+				score += 100000 + MVV[pos.mailbox[move.dst()] & 7] + history->get_capthist(pos, move);
 			} else if (promo) {
-				score += 100000 + PieceValue[move.promotion() + KNIGHT] * 12 - PieceValue[pos.mailbox[move.src()] & 7];
+				score += 100000 + MVV[move.promotion() + KNIGHT] + history->get_capthist(pos, move);
 			} else {
 				score += history->get_history(pos, move, ply, line);
 			}
