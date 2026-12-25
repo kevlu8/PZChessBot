@@ -226,6 +226,22 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 
 	bool in_check = pos.checkers[pos.side];
 
+	auto tt_entry = ttable.probe(pos.zobrist);
+	Move tt_move = NullMove;
+	if (tt_entry.has_value()) {
+		tt_move = tt_entry->best_move;
+		if (is_valid_score(tt_entry->eval)) {
+			Value tt_eval = tt_to_score(tt_entry->eval, ply);
+			if (tt_entry->bound() == EXACT) {
+				return tt_eval;
+			} else if (tt_entry->bound() == LOWER_BOUND) {
+				if (tt_eval >= beta) return tt_eval;
+			} else if (tt_entry->bound() == UPPER_BOUND) {
+				if (tt_eval <= alpha) return tt_eval;
+			}
+		}
+	}
+
 	Value stand_pat = -VALUE_INFINITE;
 	if (!in_check) {
 		stand_pat = eval(pos, ti.am);
