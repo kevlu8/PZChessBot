@@ -73,6 +73,7 @@ TUNE(fut_mul, 80, 0, 200, 20);
 TUNE(dext_base, 32, 0, 64, 4);
 TUNE(see_quiet, -60, -100, 0, 10);
 TUNE(see_noisy, -40, -80, 0, 8);
+TUNE(see_hist, 20, 0, 100, 8);
 TUNE(lmr_a, 788, 0, 1536, 64);
 TUNE(lmr_b, 434, 0, 1024, 48);
 TUNE(lmr_cutnode, 1024, 0, 2048, 128);
