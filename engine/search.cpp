@@ -535,13 +535,14 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 			// Case 1: late moves in nodes
 			int r = lmr_a() + lmr_factor[move_index][depth] * lmr_b();
 
+			r -= lmr_pv() * pv;
 			r += lmr_cutnode() * cutnode;
 
 			int search_depth = std::clamp(newdepth - r / 1024, 0, newdepth);
 
 			score = -negamax<false>(pos_after, ti, ss + 1, search_depth, -alpha - 1, -alpha, ply + 1, true);
 
-			if (score > alpha) {
+			if (score > alpha && search_depth < newdepth) {
 				score = -negamax<false>(pos_after, ti, ss + 1, newdepth, -alpha - 1, -alpha, ply + 1, !cutnode);
 			}
 		} else if (!pv || move_index > 1) {
