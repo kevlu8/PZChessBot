@@ -75,6 +75,7 @@ TUNE(see_quiet, -60, -100, 0, 10);
 TUNE(see_noisy, -40, -80, 0, 8);
 TUNE(lmr_a, 788, 0, 1536, 64);
 TUNE(lmr_b, 434, 0, 1024, 48);
+TUNE(lmr_pv, 1024, 0, 2048, 128);
 TUNE(lmr_cutnode, 1024, 0, 2048, 128);
 TUNE(hist_quad, 128, 0, 256, 20); // quantized to 32
 TUNE(hist_lin, 120, 0, 256, 20);
