@@ -349,7 +349,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		}
 	}
 
-	Value cur_eval = 0, raw_eval = 0;
+	Value cur_eval = -VALUE_INFINITE, raw_eval = -VALUE_INFINITE;
 	if (!in_check) {
 		if (tthit && is_valid_score(tt_entry->s_eval)) {
 			raw_eval = tt_entry->s_eval;
@@ -360,6 +360,12 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		cur_eval = raw_eval;
 		ti.thread_corrhist.apply_correction(pos, ss, ply, cur_eval);
 	}
+
+	ss->eval = cur_eval;
+
+	bool improving = false;
+	if (!in_check && is_valid_score((ss - 2)->eval) && cur_eval > (ss - 2)->eval)
+		improving = true;
 
 	if (pv && depth >= 7 && tt_move == NullMove) {
 		/**
@@ -372,7 +378,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		/**
 		 * Reverse futility pruning
 		 */
-		int margin = rfp_margin() * depth;
+		int margin = (rfp_margin() - rfp_improving() * improving) * depth;
 		if (cur_eval - margin >= beta)
 			return cur_eval;
 	}
