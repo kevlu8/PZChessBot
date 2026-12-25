@@ -87,6 +87,8 @@ TUNE(tm_soft_rem, 5, 0, 100, 2);
 TUNE(tm_soft_inc, 60, 0, 100, 4);
 TUNE(tm_node_base, 130, 80, 200, 8);
 TUNE(tm_node_mul, 100, 50, 200, 6);
+TUNE(tm_bm_base, 160, 100, 300, 8);
+TUNE(tm_bm_mul, 20, 0, 100, 5);
 
 TUNE(ch1, 128, 0, 256, 16); // quantized to 128
 TUNE(ch2, 128, 0, 256, 16); // quantized to 128

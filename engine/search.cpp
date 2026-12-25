@@ -629,6 +629,8 @@ void iterativedeepening(Position &pos, ThreadInfo &ti, int depth) {
 	Move best_move = NullMove;
 	Value score = -VALUE_INFINITE;
 
+	int consec_bm = 1;
+
 	for (int d = 1; d <= depth; d++) {
 		if (d >= 4) {
 			// Aspiration windows
@@ -669,6 +671,12 @@ void iterativedeepening(Position &pos, ThreadInfo &ti, int depth) {
 			}
 			std::cout << std::endl;
 
+			if (ti.pvtable[0][0] != best_move) {
+				consec_bm = 1;
+			} else {
+				consec_bm++;
+			}
+
 			best_move = ti.pvtable[0][0];
 
 			int soft_limit = remtime * (tm_soft_rem() / 100.0) + inc * (tm_soft_inc() / 100.0);
@@ -677,6 +685,11 @@ void iterativedeepening(Position &pos, ThreadInfo &ti, int depth) {
 			uint64_t bm_nodes = nodecnt[best_move.src()][best_move.dst()].load(std::memory_order_relaxed);
 			soft_mul *= std::clamp((tm_node_base() - tm_node_mul() * bm_nodes / (double)tot_nodes) / 100.0, 0.8, 1.8);
 
+			if (d >= 6) {
+				int bm_stab = tm_bm_base() - tm_bm_mul() * consec_bm;
+				soft_mul *= std::clamp(bm_stab / 100.0, 0.8, 1.8);
+			}
+
 			if (elapsed > std::chrono::milliseconds(soft_limit) * soft_mul) {
 				stop_search = true;
 				break;
@@ -684,7 +697,9 @@ void iterativedeepening(Position &pos, ThreadInfo &ti, int depth) {
 		}
 	}
 
-	std::cout << "bestmove " << best_move.to_string() << std::endl;
+	if (ti.is_main) {
+		std::cout << "bestmove " << best_move.to_string() << std::endl;
+	}
 }
 
 void prepare_search(int64_t time, int64_t inc, int64_t movetime, int64_t maxnodes, bool quiet, uint16_t num) {
