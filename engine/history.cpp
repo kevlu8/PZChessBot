@@ -45,8 +45,21 @@ int History::get_conthist(Position &pos, Move move, int ply, SSEntry *line) {
 }
 
 int History::get_capthist(Position &pos, Move move) {
-	int score = 0;
-	return score;
+	int dst_piece = 0;
+
+	if (move.type() == EN_PASSANT) {
+		dst_piece = PAWN;
+	} else if (move.type() == PROMOTION) {
+		dst_piece = move.promotion() + KNIGHT;
+	} else {
+		dst_piece = pos.mailbox[move.dst()] & 7;
+	}
+
+	if (dst_piece >= 6) {
+		throw std::runtime_error("t'es un gros fils de pute");
+	}
+
+	return capthist[pos.side][pos.mailbox[move.src()] & 7][dst_piece][move.dst()];
 }
 
 void History::update_history(Position &pos, Move move, int ply, SSEntry *line, Value bonus) {
@@ -71,8 +84,21 @@ void History::update_conthist(Position &pos, Move move, int ply, SSEntry *line, 
 }
 
 void History::update_capthist(Position &pos, Move move, Value bonus) {
-	int cbonus = std::clamp(bonus, (Value)(-MAX_HISTORY), MAX_HISTORY);
+	int dst_piece = 0;
 
+	if (move.type() == EN_PASSANT) {
+		dst_piece = PAWN;
+	} else if (move.type() == PROMOTION) {
+		dst_piece = move.promotion() + KNIGHT;
+	} else {
+		dst_piece = pos.mailbox[move.dst()] & 7;
+	}
+
+	if (dst_piece >= 6) {
+		throw std::runtime_error("t'es un grand fils de pute");
+	}
+
+	update_entry(capthist[pos.side][pos.mailbox[move.src()] & 7][dst_piece][move.dst()], bonus);
 }
 
 // Moving exponential average for corrhist
