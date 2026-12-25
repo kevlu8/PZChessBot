@@ -41,6 +41,8 @@ int History::get_conthist(Position &pos, Move move, int ply, SSEntry *line) {
 		score += (line - 1)->cont_hist->hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()];
 	if ((line - 2)->cont_hist)
 		score += (line - 2)->cont_hist->hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()];
+	if ((line - 4)->cont_hist)
+		score += (line - 4)->cont_hist->hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()];
 	return score;
 }
 
@@ -81,6 +83,8 @@ void History::update_conthist(Position &pos, Move move, int ply, SSEntry *line, 
 		update_entry((line - 1)->cont_hist->hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()], bonus);
 	if ((line - 2)->cont_hist)
 		update_entry((line - 2)->cont_hist->hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()], bonus);
+	if ((line - 4)->cont_hist)
+		update_entry((line - 4)->cont_hist->hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()], bonus);
 }
 
 void History::update_capthist(Position &pos, Move move, Value bonus) {
