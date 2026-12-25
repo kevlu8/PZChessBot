@@ -540,11 +540,13 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 			flag = LOWER_BOUND;
 
 			// Update history
-			const int bonus = hist_bonus(depth, hist_quad(), hist_lin(), hist_const());
-			ti.thread_hist.update_history(pos, m, ply, ss, bonus);
+			if (quiet) {
+				const int bonus = hist_bonus(depth, hist_quad(), hist_lin(), hist_const());
+				ti.thread_hist.update_history(pos, m, ply, ss, bonus);
 
-			for (int i = 0; i < quiets.size(); i++) {
-				ti.thread_hist.update_history(pos, quiets[i], ply, ss, -bonus);
+				for (int i = 0; i < quiets.size(); i++) {
+					ti.thread_hist.update_history(pos, quiets[i], ply, ss, -bonus);
+				}
 			}
 
 			break;
