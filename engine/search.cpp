@@ -509,7 +509,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 
 			// PVS SEE pruning
 			int see_thresh = quiet ? see_quiet() * depth : see_noisy() * depth;
-			if (depth <= 8 && !pos.see(m, see_thresh)) {
+			if (depth <= 8 && !pos.see(m, see_thresh - hist * see_hist() / 1024)) {
 				continue;
 			}
 		}
