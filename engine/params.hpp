@@ -83,11 +83,5 @@ TUNE(tm_soft_inc, 60, 0, 100, 4);
 TUNE(tm_node_base, 130, 80, 200, 8);
 TUNE(tm_node_mul, 100, 50, 200, 6);
 
-TUNE(corr_ps, 166, 64, 256, 12);
-TUNE(corr_np, 173, 64, 256, 12);
-TUNE(corr_maj, 73, 32, 128, 8);
-TUNE(corr_min, 71, 32, 128, 8);
-TUNE(corr_cont, 186, 64, 256, 16);
-TUNE(corr_cont2, 169, 64, 256, 16);
-TUNE(corr_threat, 86, 64, 256, 8);
+TUNE(corr_pawn, 128, 0, 256, 16);
 TUNE(badnoisy_threshold, -100, -200, 200, 10);

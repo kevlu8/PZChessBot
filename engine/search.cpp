@@ -229,6 +229,7 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 	Value stand_pat = -VALUE_INFINITE;
 	if (!in_check) {
 		stand_pat = eval(pos, ti.am);
+		ti.thread_corrhist.apply_correction(pos, ss, ply, stand_pat);
 	}
 
 	if (stand_pat >= beta) return stand_pat;
@@ -357,6 +358,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 			ttable.store(pos.zobrist, VALUE_NONE, raw_eval, 0, NONE, false, tt_move);
 		}
 		cur_eval = raw_eval;
+		ti.thread_corrhist.apply_correction(pos, ss, ply, cur_eval);
 	}
 
 	if (pv && depth >= 7 && tt_move == NullMove) {
@@ -546,6 +548,14 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		if (excl) return alpha;
 		else if (in_check) return -VALUE_MATE + ply; // checkmate
 		else return 0; // stalemate
+	}
+
+	// update corrhist
+	bool best_capt = pos.is_capture(best_move), best_promo = best_move.type() == PROMOTION;
+	if (!in_check && !(best_move != NullMove && (best_capt || best_promo))
+		&& !(flag == UPPER_BOUND && best_score >= cur_eval) && !(flag == LOWER_BOUND && best_score <= cur_eval)) {
+		int bonus = (best_score - cur_eval) * depth / 8;
+		ti.thread_corrhist.update_corrhist(pos, ss, ply, bonus);
 	}
 
 	// save to tt

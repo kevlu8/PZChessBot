@@ -82,6 +82,7 @@ void Corrhist::update_corrhist(Position &pos, SSEntry *line, int ply, int bonus)
 		entry += update - entry * abs(update) / MAX_CORRHIST;
 	};
 
+	update_entry(corrhist_ps[pos.side][pos.pawn_hash() % CORRHIST_SZ]);
 }
 
 void Corrhist::apply_correction(Position &pos, SSEntry *line, int ply, Value &eval) {
@@ -89,6 +90,8 @@ void Corrhist::apply_correction(Position &pos, SSEntry *line, int ply, Value &ev
 		return; // Don't apply correction if we are already at a mate score
 	
 	int corr = 0;
+
+	corr += corr_pawn() * corrhist_ps[pos.side][pos.pawn_hash() % CORRHIST_SZ];
 
 	eval += corr / 2048;
 }
