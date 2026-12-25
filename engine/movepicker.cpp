@@ -71,7 +71,9 @@ Move MovePicker::next() {
 
 			if (capt) {
 				score += MVV[pos.mailbox[move.dst()] & 7] + history->get_capthist(pos, move);
-				if (pos.see(move, badnoisy_threshold())) {
+				if (promo) score += MVV[move.promotion() + KNIGHT];
+
+				if (pos.see(move, -score / badnoisy_div())) {
 					noisy_scores.push_back({move, score});
 				} else {
 					bad_noisy.push_back(move);
