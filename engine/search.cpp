@@ -485,7 +485,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		}
 
 		int hist = quiet ? ti.thread_hist.get_history(pos, m, ply, ss) : ti.thread_hist.get_capthist(pos, m);
-		if (!root && best_score > -VALUE_INFINITE) {
+		if (!root && best_score > -VALUE_WIN) {
 			// Move-loop pruning
 
 			// Late move pruning
