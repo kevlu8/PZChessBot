@@ -273,8 +273,6 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 		if (best_score > -VALUE_INFINITE && !pos.see(m, qs_see()))
 			continue;
 
-		mp.skip_quiets();
-
 		ss->cont_hist = &ti.thread_hist.cont_hist[pos.side][pos.mailbox[m.src()] & 7][m.dst()];
 
 		Position pos_after = pos;
