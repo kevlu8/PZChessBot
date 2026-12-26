@@ -533,7 +533,12 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		// Principal Variation Search
 		if (depth >= 2 && move_index >= 3 + 2 * pv) {
 			// Case 1: late moves in nodes
-			int r = lmr_a() + lmr_factor[move_index][depth] * lmr_b();
+			int r = 0;
+
+			if (quiet)
+				r = lmr_a() + lmr_factor[move_index][depth] * lmr_b();
+			else
+				r = lmr_a_capt() + lmr_factor[move_index][depth] * lmr_b_capt();
 
 			r += lmr_cutnode() * cutnode;
 
