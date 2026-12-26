@@ -280,6 +280,8 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 		Position pos_after = pos;
 		pos_after.make_move(m);
 
+		arch::prefetch(&ttable.TT[pos_after.zobrist & (ttable.TT_SIZE - 1)]);
+
 		ti.am.make_move(pos, m, pos_after);
 		ti.rp.push_hash(pos_after.zobrist_without_ep());
 
@@ -420,15 +422,17 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		/**
 		 * Null-move pruning
 		 */
-		ss->cont_hist = &ti.thread_hist.cont_hist[pos.side][PAWN][SQ_A1];
-
 		Position pos_after = pos;
 		pos_after.make_move(NullMove);
 
-		ss->cont_hist = nullptr;
+		arch::prefetch(&ttable.TT[pos_after.zobrist & (ttable.TT_SIZE - 1)]);
+
+		ss->cont_hist = &ti.thread_hist.cont_hist[pos.side][PAWN][SQ_A1];
 
 		int r = 5;
 		Value null_score = -negamax<false>(pos_after, ti, ss + 1, depth - 1 - r, -beta, -beta + 1, ply + 1, false);
+
+		ss->cont_hist = nullptr;
 
 		if (null_score >= beta) {
 			return null_score;
@@ -521,6 +525,8 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 
 		Position pos_after = pos;
 		pos_after.make_move(m);
+
+		arch::prefetch(&ttable.TT[pos_after.zobrist & (ttable.TT_SIZE - 1)]);
 
 		ti.am.make_move(pos, m, pos_after);
 		ti.rp.push_hash(pos_after.zobrist_without_ep());
