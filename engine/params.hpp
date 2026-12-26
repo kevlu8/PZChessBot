@@ -71,7 +71,7 @@ TUNE(hp_margin, 2000, 0, 4000, 200);
 TUNE(fut_base, 360, 0, 800, 40);
 TUNE(fut_mul, 80, 0, 200, 20);
 TUNE(dext_base, 32, 0, 64, 4);
-TUNE(dext_capt, 15, 0, 64, 4);
+TUNE(dext_capt, 0, 0, 64, 4);
 TUNE(see_quiet, -60, -100, 0, 10);
 TUNE(see_noisy, -40, -80, 0, 8);
 TUNE(see_hist, 20, 0, 100, 8);
