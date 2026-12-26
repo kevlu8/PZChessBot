@@ -83,6 +83,7 @@ TUNE(hist_const, 0, -200, 200, 20);
 TUNE(postlmr_quad, 128, 0, 256, 20); // quantized to 32
 TUNE(postlmr_lin, 120, 0, 256, 20);
 TUNE(postlmr_const, 0, -200, 200, 20);
+TUNE(corrhist_mul, 16, 0, 128, 4); // quantized to 128
 TUNE(asp_window, 30, 0, 50, 5);
 
 TUNE(tm_hard_rem, 20, 0, 100, 4);

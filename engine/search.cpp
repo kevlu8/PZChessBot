@@ -619,7 +619,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 	bool best_capt = pos.is_capture(best_move), best_promo = best_move.type() == PROMOTION;
 	if (!in_check && !(best_move != NullMove && (best_capt || best_promo))
 		&& !(flag == UPPER_BOUND && best_score >= cur_eval) && !(flag == LOWER_BOUND && best_score <= cur_eval)) {
-		int bonus = (best_score - cur_eval) * depth / 8;
+		int bonus = (best_score - cur_eval) * depth * corrhist_mul() / 128;
 		ti.thread_corrhist.update_corrhist(pos, ss, ply, bonus);
 	}
 
