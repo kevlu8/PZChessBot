@@ -542,6 +542,9 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 
 			r += lmr_cutnode() * cutnode;
 
+			if (pos.is_capture(tt_move))
+				r += lmr_ttcapt();
+
 			int search_depth = std::clamp(newdepth - r / 1024, 0, newdepth);
 
 			score = -negamax<false>(pos_after, ti, ss + 1, search_depth, -alpha - 1, -alpha, ply + 1, true);
