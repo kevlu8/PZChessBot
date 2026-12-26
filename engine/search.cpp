@@ -415,7 +415,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 			return cur_eval;
 	}
 
-	if (!pv && !excl && !in_check && depth >= 2) {
+	if (!pv && !excl && !in_check && depth >= 2 && cur_eval >= beta) {
 		/**
 		 * Null-move pruning
 		 */
