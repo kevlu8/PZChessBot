@@ -607,7 +607,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 			break;
 		}
 
-		if (pos.is_capture(m)) {
+		if (!quiet) {
 			noisies.push_back(m);
 		} else {
 			quiets.push_back(m);
