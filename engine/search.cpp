@@ -543,6 +543,11 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 
 			if (score > alpha) {
 				score = -negamax<false>(pos_after, ti, ss + 1, newdepth, -alpha - 1, -alpha, ply + 1, !cutnode);
+
+				if (quiet && (score <= alpha || score >= beta)) {
+					ti.thread_hist.update_conthist(pos, m, ply, ss,
+						hist_bonus(newdepth, postlmr_quad(), postlmr_lin(), postlmr_const()) * (score <= alpha ? -1 : 1));
+				}
 			}
 		} else if (!pv || move_index > 1) {
 			// Case 2: early moves in nodes (in pv nodes, skips the first move; in nonpv, includes the first move)
