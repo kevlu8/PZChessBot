@@ -415,7 +415,8 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 			return cur_eval;
 	}
 
-	if (!pv && !excl && !in_check && depth >= 2 && cur_eval >= beta) {
+	int np = arch::popcnt(pos.piece_boards[OCC(pos.side)]), nkp = arch::popcnt(pos.piece_boards[PAWN] & pos.piece_boards[OCC(pos.side)]);
+	if (!pv && !excl && !in_check && depth >= 2 && cur_eval >= beta && np != nkp + 1) {
 		/**
 		 * Null-move pruning
 		 */
