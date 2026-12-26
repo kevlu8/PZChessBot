@@ -478,7 +478,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 				extension = 1;
 
 				// Double extension
-				int dext_margin = dext_base();
+				int dext_margin = dext_base() + dext_capt() * (!quiet);
 				if (!pv && s_score < s_beta - dext_margin)
 					extension = 2;
 			}
