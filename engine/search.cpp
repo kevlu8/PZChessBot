@@ -802,6 +802,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 
 		bool capt = pos.is_capture(move);
 		bool promo = (move.type() == PROMOTION);
+		bool quiet = !capt && !promo;
 
 		int extension = 0;
 
@@ -875,14 +876,15 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		int hist = capt ? ti.thread_hist.get_capthist(pos, move) : ti.thread_hist.get_history(pos, move, ply, ss);
 		if (!root && best > -VALUE_WIN) {
 			int lmrdepth = std::clamp(depth - 1 - reduction[i][depth] / 1024, 1, MAX_PLY);
-			if (i >= (3 + depth * depth) / (2 - improving)) {
+			if (quiet && i >= (3 + depth * depth) / (2 - improving)) {
 				/**
 				 * Late Move Pruning
 				 *
 				 * Moves that are ordered far near the back probably aren't very good, so we can
 				 * directly skip them.
 				 */
-				break;
+				mp.skip_quiets();
+				continue;
 			}
 
 			Value futility = cur_eval + fp_const() + fp_depth() * lmrdepth + hist / fp_hist();
