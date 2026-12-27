@@ -124,9 +124,10 @@ TUNE(badnoisy_div, 56, 10, 100, 8);
 TUNE(lmr_a, 108, 20, 200, 10);
 TUNE(lmr_b, 247, 100, 400, 20);
 
-TUNE(tm_rem, 25, 10, 40, 3);
-TUNE(tm_inc, 91, 60, 100, 5);
-TUNE(tm_soft, 51, 10, 90, 4);
+TUNE(tm_hard_rem, 25, 10, 40, 3);
+TUNE(tm_hard_inc, 91, 60, 100, 5);
+TUNE(tm_soft_rem, 8, 1, 50, 1);
+TUNE(tm_soft_inc, 50, 1, 100, 3);
 TUNE(bm_base, 182, 80, 250, 8);
 TUNE(bm_mul, 24, 10, 80, 4);
 TUNE(node_base, 129, 100, 200, 6);

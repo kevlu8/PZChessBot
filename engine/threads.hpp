@@ -72,7 +72,7 @@ public:
 		return placement;
 	}
 
-	void search(Position &pos, RepetitionHandler &rp, int64_t time, int depth, int64_t maxnodes, bool quiet);
+	void search(Position &pos, RepetitionHandler &rp, int64_t time, int64_t inc, int64_t movetime, int depth, int64_t maxnodes, bool quiet);
 
 	void clear_hash(size_t size);
 	void clear_search_vars();

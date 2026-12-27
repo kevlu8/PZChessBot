@@ -26,7 +26,8 @@
 uint64_t mx_nodes = 1e18; // Maximum nodes to search
 bool stop_search = true;
 std::chrono::steady_clock::time_point start;
-int64_t mxtime = 1e18; // Maximum time to search in milliseconds
+int64_t mxtime = 1e18; // Hard limit
+int64_t remtime = 1e18, inc = 0; // used to calculate soft limit
 bool minimal = false, show_wdl = false, do_softnodes = false, do_datagen = false;
 std::stringstream last_line;
 
@@ -660,7 +661,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		rp.push_hash(pos_after.zobrist_without_ep());
 
 		// Perform a reduced-depth search
-		Value r = NMP_R_VALUE + depth / 3;
+		Value r = 7 + depth / 3;
 		Value null_score = -negamax<false>(pos_after, ti, ss + 1, depth - r, -beta, -beta + 1, -side, !cutnode, ply + 1);
 
 		rp.pop_hash();
@@ -1234,24 +1235,19 @@ void iterativedeepening(Position &pos, ThreadInfo &ti, int depth) {
 				std::cout << last_line.str() << std::endl;
 
 			// only do time management on main thread
-			bool best_iscapt = pos.is_capture(best_move);
-			bool best_ispromo = (best_move.type() == PROMOTION);
-			bool in_check = pos.checkers[pos.side];
+			int soft_limit = remtime * (tm_soft_rem() / 100.0) + inc * (tm_soft_inc() / 100.0);
 
-			double soft = tm_soft() / 100.0;
+			double soft_mul = 1.0;
 			if (d >= 6) {
 				double bm_stability = bm_base() / 100.0 - bm_mul() / 100.0 * consec_move;
 				bm_stability = std::clamp(bm_stability, 0.8, 1.8);
-				soft *= bm_stability;
+				soft_mul *= bm_stability;
 			}
 
 			double node_adjustment = node_base() / 100.0 - (node_mul() / 100.0) * (bm_nodes / (double)tot_nodes);
-			soft *= node_adjustment;
+			soft_mul *= node_adjustment;
 
-			if (abs(eval) >= VALUE_WIN)
-				soft = 0.1; // doesn't matter anymore
-
-			if (time_elapsed > mxtime * soft || tot_nodes >= mx_nodes) {
+			if (time_elapsed > mxtime * soft_limit * soft_mul || tot_nodes >= mx_nodes) {
 				// We probably won't be able to complete the next ID loop
 				stop_search = true;
 				break;
@@ -1271,12 +1267,14 @@ void iterativedeepening(Position &pos, ThreadInfo &ti, int depth) {
 	}
 }
 
-void prepare_search(int64_t time, int64_t maxnodes, bool quiet, uint16_t num) {
+void prepare_search(int64_t time, int64_t inc, int64_t movetime, int64_t maxnodes, bool quiet, uint16_t num) {
 	for (int i = 0; i < 64; i++)
 		for (int j = 0; j < 64; j++)
 			nodecnt[i][j] = 0;
 
-	mxtime = time;
+	mxtime = std::min((double)movetime, std::min((double)time, time * (tm_hard_rem() / 100.0) + inc * (tm_hard_inc() / 100.0)));
+	remtime = time;
+	::inc = inc;
 	mx_nodes = maxnodes;
 	start = std::chrono::steady_clock::now();
 	stop_search = false;
@@ -1284,6 +1282,7 @@ void prepare_search(int64_t time, int64_t maxnodes, bool quiet, uint16_t num) {
 	num_threads = num;
 	tbhits.store(0, std::memory_order_relaxed);
 }
+
 
 void clear_search_vars(ThreadInfo &ti) {
 	memset(&ti.thread_hist, 0, sizeof(History));
