@@ -231,7 +231,7 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 	bool tthit = tt_entry.has_value();
 	if (tthit) {
 		tt_move = tt_entry->best_move;
-		if (is_valid_score(tt_entry->eval)) {
+		if (!pv && is_valid_score(tt_entry->eval)) {
 			Value tt_eval = tt_to_score(tt_entry->eval, ply);
 			if (tt_entry->bound() == EXACT) {
 				return tt_eval;
