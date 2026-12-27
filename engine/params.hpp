@@ -106,5 +106,6 @@ TUNE(ch4, 110, 0, 256, 16); // quantized to 128
 
 TUNE(corr_pawn, 141, 0, 256, 16);
 TUNE(corr_np, 138, 0, 256, 16);
+TUNE(corr_cont1, 128, 0, 256, 16);
 
 TUNE(badnoisy_div, 46, 1, 100, 8);

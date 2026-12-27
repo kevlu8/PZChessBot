@@ -276,6 +276,7 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 		mp.skip_quiets();
 
 		ss->cont_hist = &ti.thread_hist.cont_hist[pos.side][pos.mailbox[m.src()] & 7][m.dst()];
+		ss->corr_hist = &ti.thread_corrhist.corrhist_cont[pos.side][pos.mailbox[m.src()] & 7][m.dst()];
 
 		Position pos_after = pos;
 		pos_after.make_move(m);
@@ -290,6 +291,7 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 		ti.rp.pop_hash();
 		ti.am.pop_move();
 
+		ss->corr_hist = nullptr;
 		ss->cont_hist = nullptr;
 
 		if (stop_search) return 0;
@@ -428,10 +430,12 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		arch::prefetch(&ttable.TT[pos_after.zobrist & (ttable.TT_SIZE - 1)]);
 
 		ss->cont_hist = &ti.thread_hist.cont_hist[pos.side][PAWN][SQ_A1];
+		ss->corr_hist = &ti.thread_corrhist.corrhist_cont[pos.side][PAWN][SQ_A1];
 
 		int r = 5;
 		Value null_score = -negamax<false>(pos_after, ti, ss + 1, depth - 1 - r, -beta, -beta + 1, ply + 1, false);
 
+		ss->corr_hist = nullptr;
 		ss->cont_hist = nullptr;
 
 		if (null_score >= beta) {
@@ -528,6 +532,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		move_index++;
 
 		ss->cont_hist = &ti.thread_hist.cont_hist[pos.side][pos.mailbox[m.src()] & 7][m.dst()];
+		ss->corr_hist = &ti.thread_corrhist.corrhist_cont[pos.side][pos.mailbox[m.src()] & 7][m.dst()];
 
 		Position pos_after = pos;
 		pos_after.make_move(m);
@@ -581,6 +586,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		ti.rp.pop_hash();
 		ti.am.pop_move();
 
+		ss->corr_hist = nullptr;
 		ss->cont_hist = nullptr;
 
 		if (root) nodecnt[m.src()][m.dst()].fetch_add(nodes[ti.id].get() - nodes_before, std::memory_order_relaxed);

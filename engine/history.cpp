@@ -115,6 +115,9 @@ void Corrhist::update_corrhist(Position &pos, SSEntry *line, int ply, int bonus)
 	update_entry(corrhist_ps[pos.side][pos.pawn_hash() % CORRHIST_SZ]);
 	update_entry(corrhist_np[pos.side][WHITE][pos.nonpawn_hash(WHITE) % CORRHIST_SZ]);
 	update_entry(corrhist_np[pos.side][BLACK][pos.nonpawn_hash(BLACK) % CORRHIST_SZ]);
+
+	if ((line - 2)->corr_hist)
+		update_entry((line - 2)->corr_hist->hist[pos.side][pos.mailbox[(line - 1)->move.src()] & 7][(line - 1)->move.dst()]);
 }
 
 void Corrhist::apply_correction(Position &pos, SSEntry *line, int ply, Value &eval) {
@@ -126,6 +129,9 @@ void Corrhist::apply_correction(Position &pos, SSEntry *line, int ply, Value &ev
 	corr += corr_pawn() * corrhist_ps[pos.side][pos.pawn_hash() % CORRHIST_SZ];
 	corr += corr_np() * corrhist_np[pos.side][WHITE][pos.nonpawn_hash(WHITE) % CORRHIST_SZ];
 	corr += corr_np() * corrhist_np[pos.side][BLACK][pos.nonpawn_hash(BLACK) % CORRHIST_SZ];
+
+	if ((line - 2)->corr_hist)
+		corr += corr_cont1() * (line - 2)->corr_hist->hist[pos.side][pos.mailbox[(line - 1)->move.src()] & 7][(line - 1)->move.dst()];
 
 	eval += corr / 2048;
 }

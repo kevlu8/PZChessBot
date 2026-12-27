@@ -105,7 +105,7 @@ struct Corrhist {
 	Value corrhist_np[2][2][CORRHIST_SZ]; // [side][color][color non-pawn hash]
 	Value corrhist_maj[2][CORRHIST_SZ]; // [side][major piece hash]
 	Value corrhist_min[2][CORRHIST_SZ]; // [side][minor piece hash]
-	ContHistEntry corrhist_cont[2][7][64]; // [side][piece][to]
+	ContHistEntry corrhist_cont[2][6][64]; // [side][piece][to]
 	Value corrhist_threat[2][CORRHIST_SZ];
 
 	Corrhist() {
