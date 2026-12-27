@@ -582,8 +582,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		cur_eval = tentry && is_valid_score(tentry->s_eval) ? tentry->s_eval : eval(pos, ti.am) * side;
 		raw_eval = cur_eval;
 		cur_eval = adjust_eval_50mr(pos, cur_eval);
-		if (!excluded)
-			ti.thread_corrhist.apply_correction(pos, ss, ply, cur_eval);
+		ti.thread_corrhist.apply_correction(pos, ss, ply, cur_eval);
 		corr_val = abs(cur_eval - raw_eval);
 		tt_corr_eval = cur_eval;
 		if (tentry && is_valid_score(tteval) && abs(tteval) < VALUE_WIN && tentry->bound() != (tteval > cur_eval ? UPPER_BOUND : LOWER_BOUND))
