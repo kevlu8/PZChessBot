@@ -486,6 +486,12 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 				int dext_margin = dext_base() + dext_capt() * (!quiet) + dext_pv() * pv;
 				if (s_score < s_beta - dext_margin)
 					extension = 2;
+			} else if (s_score >= beta) {
+
+			} else if (tt_eval >= beta) {
+				extension = -1;
+			} else if (cutnode) {
+				extension = -1;
 			}
 		}
 
