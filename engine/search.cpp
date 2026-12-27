@@ -364,7 +364,7 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 		ss->move = move;
 		ss->captured = (PieceType)(pos.mailbox[move.dst()] & 7);
 		ss->piece = (PieceType)(pos.mailbox[move.src()] & 7);
-		ss->cont_hist = &ti.thread_hist.cont_hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()];
+		ss->cont_hist = &ti.thread_hist.cont_hist[pos.side][pos.is_capture(move)][pos.mailbox[move.src()] & 7][move.dst()];
 		ss->corr_hist = &ti.thread_corrhist.corrhist_cont[pos.side][pos.mailbox[move.src()] & 7][move.dst()];
 
 		Position pos_after = pos;
@@ -652,7 +652,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		 * really no good way of preventing this except for disabling NMP in positions where there
 		 * are probably Zugzwangs (e.g. endgames).
 		 */
-		ss->cont_hist = &ti.thread_hist.cont_hist[pos.side][0][0];
+		ss->cont_hist = &ti.thread_hist.cont_hist[pos.side][0][0][0];
 		ss->corr_hist = &ti.thread_corrhist.corrhist_cont[pos.side][0][0];
 
 		Position pos_after = pos;
@@ -726,7 +726,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 			ss->move = pc_move;
 			ss->captured = (PieceType)(pos.mailbox[pc_move.dst()] & 7);
 			ss->piece = (PieceType)(pos.mailbox[pc_move.src()] & 7);
-			ss->cont_hist = &ti.thread_hist.cont_hist[pos.side][pos.mailbox[pc_move.src()] & 7][pc_move.dst()];
+			ss->cont_hist = &ti.thread_hist.cont_hist[pos.side][pos.is_capture(pc_move)][pos.mailbox[pc_move.src()] & 7][pc_move.dst()];
 			ss->corr_hist = &ti.thread_corrhist.corrhist_cont[pos.side][pos.mailbox[pc_move.src()] & 7][pc_move.dst()];
 
 			Position pos_after = pos;
@@ -926,7 +926,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		ss->move = move;
 		ss->captured = (PieceType)(pos.mailbox[move.dst()] & 7);
 		ss->piece = (PieceType)(pos.mailbox[move.src()] & 7);
-		ss->cont_hist = &ti.thread_hist.cont_hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()];
+		ss->cont_hist = &ti.thread_hist.cont_hist[pos.side][capt][pos.mailbox[move.src()] & 7][move.dst()];
 		ss->corr_hist = &ti.thread_corrhist.corrhist_cont[pos.side][pos.mailbox[move.src()] & 7][move.dst()];
 
 		Position pos_after = pos;
