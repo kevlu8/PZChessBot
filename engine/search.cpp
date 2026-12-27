@@ -547,6 +547,8 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 			else
 				r = lmr_a_capt() + lmr_factor[move_index][depth] * lmr_b_capt();
 
+			r -= lmr_pv() * pv;
+
 			r += lmr_cutnode() * cutnode;
 
 			int search_depth = std::clamp(newdepth - r / 1024, 0, newdepth);

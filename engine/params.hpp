@@ -80,6 +80,7 @@ TUNE(lmr_a, 794, 0, 1536, 64);
 TUNE(lmr_b, 495, 0, 1024, 48);
 TUNE(lmr_a_capt, 756, 0, 1536, 64);
 TUNE(lmr_b_capt, 397, 0, 1024, 48);
+TUNE(lmr_pv, 1024, 0, 2048, 128);
 TUNE(lmr_cutnode, 1134, 0, 2048, 128);
 TUNE(hist_quad, 129, 0, 256, 20); // quantized to 32
 TUNE(hist_lin, 121, 0, 256, 20);
