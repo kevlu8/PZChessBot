@@ -22,7 +22,7 @@
 #include <string>
 #include <list>
 
-// #define TUNING
+#define TUNING
 
 struct TunableParam {
     std::string name;
@@ -54,9 +54,15 @@ void handle_set(std::string optionname, std::string optionvalue);
     inline TunableParam &name##Param = add_tunable(#name, val, min, max, step); \
     inline int name() { return name##Param.value; }
 
+#define NO_TUNE(name, val, min, max, step) \
+    inline int name() { return val; }
+
 #else
 
 #define TUNE(name, val, min, max, step) \
+    inline int name() { return val; }
+
+#define NO_TUNE(name, val, min, max, step) \
     inline int name() { return val; }
 
 #endif
@@ -121,14 +127,14 @@ TUNE(corr_threat, 86, 64, 256, 8);
 TUNE(probcut_see, 58, 0, 200, 10);
 TUNE(badnoisy_div, 56, 10, 100, 8);
 
-TUNE(lmr_a, 108, 20, 200, 10);
-TUNE(lmr_b, 247, 100, 400, 20);
+NO_TUNE(lmr_a, 108, 20, 200, 10);
+NO_TUNE(lmr_b, 247, 100, 400, 20);
 
-TUNE(tm_hard_rem, 25, 10, 40, 3);
-TUNE(tm_hard_inc, 91, 60, 100, 5);
+TUNE(tm_hard_rem, 25, 10, 40, 2);
+TUNE(tm_hard_inc, 91, 60, 100, 3);
 TUNE(tm_soft_rem, 8, 1, 50, 1);
 TUNE(tm_soft_inc, 50, 1, 100, 3);
 TUNE(bm_base, 182, 80, 250, 8);
 TUNE(bm_mul, 24, 10, 80, 4);
-TUNE(node_base, 129, 100, 200, 6);
-TUNE(node_mul, 102, 40, 160, 6);
+TUNE(node_base, 129, 100, 200, 5);
+TUNE(node_mul, 102, 40, 160, 5);
