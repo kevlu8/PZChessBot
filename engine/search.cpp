@@ -895,6 +895,9 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 				 * If we are losing by a lot, and this move is unlikely to improve our position,
 				 * skip searching it along with all quiet moves.
 				 */
+				if (abs(best) < VALUE_WIN && abs(futility) < VALUE_WIN)
+					best = std::max(best, futility);
+
 				mp.skip_quiets();
 				continue;
 			}
