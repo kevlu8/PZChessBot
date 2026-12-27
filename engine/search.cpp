@@ -1246,7 +1246,7 @@ void iterativedeepening(Position &pos, ThreadInfo &ti, int depth) {
 			double node_adjustment = node_base() / 100.0 - (node_mul() / 100.0) * (bm_nodes / (double)tot_nodes);
 			soft_mul *= node_adjustment;
 
-			if (time_elapsed > mxtime * soft_limit * soft_mul || tot_nodes >= mx_nodes) {
+			if (time_elapsed > soft_limit * soft_mul || tot_nodes >= mx_nodes) {
 				// We probably won't be able to complete the next ID loop
 				stop_search = true;
 				break;
