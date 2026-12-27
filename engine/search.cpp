@@ -590,6 +590,14 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 	}
 
 	ss->eval = in_check ? VALUE_NONE : cur_eval; // If in check, we don't have a valid eval yet
+	ss->pos = &pos;
+
+	if (!root && !in_check && !excluded && depth < 7 && (ss - 1)->move != NullMove
+		&& is_valid_score((ss - 1)->eval) && !(ss - 1)->pos->is_capture((ss - 1)->move)) {
+		const int gain = -(ss - 1)->eval - cur_eval;
+		const int bonus = std::clamp(eval_hist_mul() * gain, eval_hist_min(), eval_hist_max());
+		ti.thread_hist.update_mainhist(*(ss - 1)->pos, (ss - 1)->move, bonus);
+	}
 
 	/**
 	 * Improving flag
