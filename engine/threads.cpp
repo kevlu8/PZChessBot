@@ -89,8 +89,8 @@ void Pool::thread_loop(size_t i) {
 	}
 }
 
-void Pool::search(Position &pos, RepetitionHandler &rp, int64_t time, int depth, int64_t maxnodes, bool quiet) {
-	prepare_search(time, maxnodes, quiet, num_threads);
+void Pool::search(Position &pos, RepetitionHandler &rp, int64_t time, int64_t inc, int64_t movetime, int depth, int64_t maxnodes, bool quiet) {
+	prepare_search(time, inc, movetime, maxnodes, quiet, num_threads);
 	this->depth = depth;
 	this->pos = pos;
 
