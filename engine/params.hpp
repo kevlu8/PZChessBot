@@ -62,33 +62,33 @@ void handle_set(std::string optionname, std::string optionvalue);
 #endif
 
 // Tunables go below
-TUNE(qs_see, 0, -20, 20, 4);
-TUNE(rfp_margin, 80, 20, 120, 15);
-TUNE(rfp_improving, 20, 0, 40, 5);
-TUNE(razor_margin, 200, 0, 400, 20);
-TUNE(se_margin, 128, 32, 256, 16); // quantized to 32
-TUNE(hp_margin, 2000, 0, 4000, 200);
-TUNE(fut_base, 360, 0, 800, 40);
-TUNE(fut_mul, 80, 0, 200, 20);
-TUNE(dext_base, 32, 0, 64, 4);
-TUNE(dext_capt, 0, 0, 64, 4);
-TUNE(dext_pv, 128, 0, 256, 12);
-TUNE(see_quiet, -60, -100, 0, 10);
-TUNE(see_noisy, -40, -80, 0, 8);
-TUNE(see_hist, 20, 0, 100, 8);
-TUNE(lmr_a, 788, 0, 1536, 64);
-TUNE(lmr_b, 434, 0, 1024, 48);
-TUNE(lmr_a_capt, 788, 0, 1536, 64);
-TUNE(lmr_b_capt, 434, 0, 1024, 48);
-TUNE(lmr_cutnode, 1024, 0, 2048, 128);
-TUNE(hist_quad, 128, 0, 256, 20); // quantized to 32
-TUNE(hist_lin, 120, 0, 256, 20);
-TUNE(hist_const, 0, -200, 200, 20);
-TUNE(postlmr_quad, 128, 0, 256, 20); // quantized to 32
-TUNE(postlmr_lin, 120, 0, 256, 20);
-TUNE(postlmr_const, 0, -200, 200, 20);
-TUNE(corrhist_mul, 16, 0, 128, 4); // quantized to 128
-TUNE(asp_window, 30, 0, 50, 5);
+TUNE(qs_see, -3, -20, 20, 4);
+TUNE(rfp_margin, 76, 20, 120, 15);
+TUNE(rfp_improving, 19, 0, 40, 5);
+TUNE(razor_margin, 229, 0, 400, 20);
+TUNE(se_margin, 124, 32, 256, 16); // quantized to 32
+TUNE(hp_margin, 2140, 0, 4000, 200);
+TUNE(fut_base, 367, 0, 800, 40);
+TUNE(fut_mul, 82, 0, 200, 20);
+TUNE(dext_base, 28, 0, 64, 4);
+TUNE(dext_capt, 1, 0, 64, 4);
+TUNE(dext_pv, 135, 0, 256, 12);
+TUNE(see_quiet, -63, -100, 0, 10);
+TUNE(see_noisy, -38, -80, 0, 8);
+TUNE(see_hist, 21, 0, 100, 8);
+TUNE(lmr_a, 794, 0, 1536, 64);
+TUNE(lmr_b, 495, 0, 1024, 48);
+TUNE(lmr_a_capt, 756, 0, 1536, 64);
+TUNE(lmr_b_capt, 397, 0, 1024, 48);
+TUNE(lmr_cutnode, 1134, 0, 2048, 128);
+TUNE(hist_quad, 129, 0, 256, 20); // quantized to 32
+TUNE(hist_lin, 121, 0, 256, 20);
+TUNE(hist_const, -1, -200, 200, 20);
+TUNE(postlmr_quad, 130, 0, 256, 20); // quantized to 32
+TUNE(postlmr_lin, 134, 0, 256, 20);
+TUNE(postlmr_const, -13, -200, 200, 20);
+TUNE(corrhist_mul, 15, 0, 128, 4); // quantized to 128
+TUNE(asp_window, 28, 0, 50, 5);
 
 TUNE(tm_hard_rem, 20, 0, 100, 4);
 TUNE(tm_hard_inc, 60, 0, 100, 4);
@@ -99,11 +99,11 @@ TUNE(tm_node_mul, 100, 50, 200, 6);
 TUNE(tm_bm_base, 160, 100, 300, 8);
 TUNE(tm_bm_mul, 20, 0, 100, 5);
 
-TUNE(ch1, 128, 0, 256, 16); // quantized to 128
-TUNE(ch2, 128, 0, 256, 16); // quantized to 128
-TUNE(ch4, 128, 0, 256, 16); // quantized to 128
+TUNE(ch1, 138, 0, 256, 16); // quantized to 128
+TUNE(ch2, 129, 0, 256, 16); // quantized to 128
+TUNE(ch4, 110, 0, 256, 16); // quantized to 128
 
-TUNE(corr_pawn, 128, 0, 256, 16);
-TUNE(corr_np, 128, 0, 256, 16);
+TUNE(corr_pawn, 141, 0, 256, 16);
+TUNE(corr_np, 138, 0, 256, 16);
 
-TUNE(badnoisy_div, 50, 1, 100, 8);
+TUNE(badnoisy_div, 46, 1, 100, 8);
