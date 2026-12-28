@@ -47,6 +47,8 @@ int64_t timemgmt(int64_t remtime, int64_t inc = 0) {
 
 void run_uci() {
 	Pool pool;
+	size_t num_threads = 1;
+	numa::Policy numa_policy = numa::AUTO;
 	std::string command;
 	Position pos = Position();
 	RepetitionHandler rp;
@@ -57,6 +59,7 @@ void run_uci() {
 			std::cout << "id author kevlu8 and wdotmathree" << std::endl;
 			std::cout << "option name Hash type spin default 16 min 1 max " << MAX_TT << std::endl;
 			std::cout << "option name Threads type spin default 1 min 1 max " << MAX_THREADS << std::endl;
+			std::cout << "option name NumaPolicy type combo default auto var auto var none var system" << std::endl;
 			std::cout << "option name Quiet type check default false" << std::endl;
 			std::cout << "option name Move Overhead type spin default 0 min 0 max 10000" << std::endl;
 			std::cout << "option name softnodes type check default false" << std::endl;
@@ -92,17 +95,33 @@ void run_uci() {
 				TT_SIZE = MAX_TT;
 				while (TT_SIZE > optionint) TT_SIZE /= 2;
 				TT_SIZE *= 1024 * 1024 / sizeof(TTable::TTBucket);
-				ttable.resize(TT_SIZE);
+				pool.clear_hash(TT_SIZE);
 			} else if (optionname == "Quiet") {
 				quiet = optionvalue == "true";
-			} else if (optionname == "Threads") {
-				size_t num_threads = std::stoi(optionvalue);
-				if (num_threads < 1 || num_threads > MAX_THREADS) {
-					std::cerr << "Invalid number of threads: " << num_threads << std::endl;
-					num_threads = 1;
+			} else if (optionname == "Threads" || optionname == "NumaPolicy") {
+				if (optionname == "Threads") {
+					num_threads = std::stoi(optionvalue);
+					if (num_threads < 1 || num_threads > MAX_THREADS) {
+						std::cerr << "Invalid number of threads: " << num_threads << std::endl;
+						num_threads = 1;
+					}
+				} else if (optionvalue == "auto") {
+					numa_policy = numa::AUTO;
+				} else if (optionvalue == "none") {
+					numa_policy = numa::NONE;
+				} else if (optionvalue == "system") {
+					numa_policy = numa::SYSTEM;
+				} else {
+					std::cout << "info string mais tu me donnes quoi avec ca: " << optionvalue << std::endl;
+					continue;
 				}
-				pool.resize(num_threads);
-				std::cout << "info string Using " << num_threads << " threads" << std::endl;
+				pool.resize(num_threads, numa_policy);
+				std::cout << "info string Using " << num_threads << " threads";
+				for (const auto &node : pool.numa_nodes()) {
+					if (!node.cpus.empty())
+						std::cout << " NUMA node " << node.id << " (" << node.threads << "/" << node.cpus.size() << ")";
+				}
+				std::cout << std::endl;
 			} else if (optionname == "Move") {
 				int overhead = std::stoi(optionvalue);
 				if (overhead < 0 || overhead > 10000) {
@@ -145,7 +164,7 @@ void run_uci() {
 			pos = Position();
 			rp.clear();
 			rp.push_hash(pos.zobrist_without_ep());
-			ttable.resize(TT_SIZE);
+			pool.clear_hash(TT_SIZE);
 			pool.clear_search_vars();
 		} else if (command.substr(0, 8) == "position") {
 			// either `position startpos` or `position fen ...`
@@ -174,12 +193,12 @@ void run_uci() {
 		} else if (command == "quit") {
 			stop_search = true;
 			pool.wait_finished();
-			exit(0);
+			return;
 		} else if (command == "stop") {
 			stop_search = true;
 			pool.wait_finished();
 		} else if (command == "eval") {
-			std::array<Value, 8> score = debug_eval(pos);
+			std::array<Value, 8> score = debug_eval(pos, pool.get_ti(0).am.net);
 			pos.print_board();
 			std::cout << "info string fen " << pos.get_fen() << std::endl;
 			int nbucket = (arch::popcnt(pos.piece_boards[OCC(WHITE)] | pos.piece_boards[OCC(BLACK)]) - 2) / 4;

@@ -19,9 +19,11 @@
 #pragma once
 
 #include "includes.hpp"
+#include "numa.hpp"
 #include "search.hpp"
 
 #include <barrier>
+#include <memory>
 #include <mutex>
 #include <shared_mutex>
 #include <thread>
@@ -29,66 +31,55 @@
 
 class Pool {
 private:
-	size_t num_threads;
+	struct FreeNetwork {
+		void operator()(Network *net) const {
+			net->~Network();
+			large_free(net, sizeof(Network));
+		}
+	};
+
+	size_t num_threads = 0;
+	std::vector<numa::Node> placement;
+	std::vector<std::unique_ptr<Network, FreeNetwork>> networks;
 	std::vector<std::thread> threads;
 	Position pos;
 	ThreadInfo *tis;
 
-	std::unique_ptr<std::barrier<>> start_barrier, ready_barrier, init_barrier;
+	std::unique_ptr<std::barrier<>> start_barrier, ready_barrier;
 	std::shared_mutex mtx;
-	bool stop;
+	enum Job { SEARCH, CLEAR_HASH, CLEAR_HISTORY, STOP };
+	Job job;
 
 	int depth;
 
+	bool start_workers();
+	void stop_workers();
 	void thread_loop(size_t i);
+	void run(Job task);
 
 public:
-	Pool() : num_threads(1), stop(false) {
-		tis = (ThreadInfo *)large_alloc(num_threads * sizeof(ThreadInfo));
-		start_barrier = std::make_unique<std::barrier<>>(2);
-		ready_barrier = std::make_unique<std::barrier<>>(2);
-		init_barrier = std::make_unique<std::barrier<>>(2);
-		threads.emplace_back(&Pool::thread_loop, this, 0);
-		init_barrier->arrive_and_wait();
+	explicit Pool(size_t num = 1) {
+		resize(num);
 	}
 
-	Pool(size_t num_threads) : num_threads(num_threads), stop(false) {
-		tis = (ThreadInfo *)large_alloc(num_threads * sizeof(ThreadInfo));
-		start_barrier = std::make_unique<std::barrier<>>(num_threads + 1);
-		ready_barrier = std::make_unique<std::barrier<>>(num_threads + 1);
-		init_barrier = std::make_unique<std::barrier<>>(num_threads + 1);
-		for (size_t i = 0; i < num_threads; ++i) {
-			threads.emplace_back(&Pool::thread_loop, this, i);
-		}
-		init_barrier->arrive_and_wait();
+	~Pool() {
+		stop_workers();
 	}
 
-	void resize(size_t num);
+	void resize(size_t num, numa::Policy policy = numa::AUTO);
+
+	const std::vector<numa::Node> &numa_nodes() const {
+		return placement;
+	}
 
 	void search(Position &pos, RepetitionHandler &rp, int64_t time, int depth, int64_t maxnodes, bool quiet);
 
-	void clear_search_vars() {
-		std::unique_lock lock(mtx);
-		for (size_t i = 0; i < num_threads; i++) {
-			::clear_search_vars(tis[i]);
-		}
-	}
+	void clear_hash(size_t size);
+	void clear_search_vars();
 
 	ThreadInfo &get_ti(size_t i) {
 		return tis[i];
 	}
 
 	std::pair<Move, Value> wait_finished();
-
-	~Pool() {
-		stop = true;
-		start_barrier->arrive_and_wait();
-		for (auto &t : threads) {
-			t.join();
-		}
-		for (size_t i = 0; i < num_threads; ++i) {
-			tis[i].~ThreadInfo();
-		}
-		large_free(tis, num_threads * sizeof(ThreadInfo));
-	}
 };

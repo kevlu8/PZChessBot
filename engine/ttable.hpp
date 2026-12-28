@@ -55,69 +55,38 @@ struct TTable {
 
 	TTEntry NO_ENTRY = TTEntry();
 
-	TTBucket *TT;
-	size_t TT_SIZE;
+	TTBucket *TT = nullptr;
+	size_t TT_SIZE = DEFAULT_TT_SIZE;
 	uint8_t age = 0;
 
-	void init_ttable() {
-		// Multithreaded initialization (capped by thread count)
-		const size_t MIN_CHUNK_SIZE = 4294967296 / sizeof(TTBucket);
-		size_t num_threads = std::clamp(TT_SIZE / MIN_CHUNK_SIZE, (size_t)1, (size_t)std::thread::hardware_concurrency());
-		std::vector<std::thread> threads;
-		size_t chunk_size = TT_SIZE / num_threads;
-		for (int t = 0; t < num_threads; t++) {
-			threads.emplace_back([this, t, chunk_size, num_threads]() {
-				size_t start = t * chunk_size;
-				size_t end = (t == num_threads - 1) ? TT_SIZE : start + chunk_size;
-				for (size_t i = start; i < end; i++) {
-					for (int j = 0; j < 3; j++) {
-						new (&TT[i].entries[j]) TTEntry();
-					}
-				}
-			});
-		}
-		for (auto &th : threads)
-			th.join();
-		age = 0;
+	void allocate(size_t size) {
+		if (TT)
+			large_free(TT, TT_SIZE * sizeof(TTBucket));
+		TT_SIZE = size;
+		TT = (TTBucket *)large_alloc(TT_SIZE * sizeof(TTBucket));
+	}
+
+	void clear_range(size_t worker, size_t workers) {
+		size_t begin = TT_SIZE * worker / workers;
+		size_t end = TT_SIZE * (worker + 1) / workers;
+		for (size_t i = begin; i < end; i++)
+			new (&TT[i]) TTBucket;
 	}
 
 	void inc_gen() { age = (age + 1) % TT_GEN_SZ; }
 
-	TTable(size_t size) : TT_SIZE(size) {
-		TT = (TTBucket *)large_alloc(TT_SIZE * sizeof(TTBucket));
-		init_ttable();
-	}
+	TTable() = default;
+	TTable(const TTable &) = delete;
+	TTable &operator=(const TTable &) = delete;
 
-	~TTable() { large_free(TT, TT_SIZE * sizeof(TTBucket)); }
-
-	// TTable(const TTable &o) {
-	// 	TT = new TTEntry[TT_SIZE];
-	// 	std::copy(o.TT, o.TT + TT_SIZE, TT);
-	// 	tsize = 0;
-	// }
-
-	TTable &operator=(const TTable &o) {
-		if (this != &o) {
+	~TTable() {
+		if (TT)
 			large_free(TT, TT_SIZE * sizeof(TTBucket));
-			TT_SIZE = o.TT_SIZE;
-			TT = (TTBucket *)large_alloc(TT_SIZE * sizeof(TTBucket));
-			init_ttable();
-		}
-		return *this;
 	}
 
 	void store(uint64_t key, Value eval, Value s_eval, uint8_t depth, uint8_t bound, bool ttpv, Move best_move);
 
 	std::optional<TTEntry> probe(uint64_t key);
-
-	void resize(size_t size) {
-		if (size != TT_SIZE) {
-			large_free(TT, TT_SIZE * sizeof(TTBucket));
-			TT_SIZE = size;
-			TT = (TTBucket *)large_alloc(TT_SIZE * sizeof(TTBucket));
-		}
-		init_ttable();
-	}
 
 	constexpr uint64_t mxsize() const { return TT_SIZE * 3; }
 };

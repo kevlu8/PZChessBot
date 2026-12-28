@@ -18,11 +18,20 @@
 
 #pragma once
 
-#include "includes.hpp"
+#include <cstddef>
+#include <vector>
 
-#include "nnue/network.hpp"
+namespace numa {
+	enum Policy { AUTO, NONE, SYSTEM };
 
-// struct BoardState {
-// 	Accumulator w_acc, b_acc;
-// 	Piece mailbox[64] = {};
-// };
+	struct Node {
+		int id;
+		std::vector<int> cpus;
+		int threads = 0;
+
+		bool operator==(const Node &) const = default;
+	};
+
+	std::vector<Node> plan(int threads, Policy policy);
+	bool bind(const Node &node);
+}

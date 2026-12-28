@@ -22,10 +22,6 @@
 #include <pthread.h>
 #endif
 
-#ifdef USE_NUMA
-#include <numa.h>
-#endif
-
 void raise_thread_stack_size() {
 #ifdef __linux__
 	constexpr size_t STACK_SIZE = 8 * 1024 * 1024; // 8 MB
@@ -37,54 +33,133 @@ void raise_thread_stack_size() {
 #endif
 }
 
-void Pool::resize(size_t num) {
-	if (num == num_threads)
+void Pool::stop_workers() {
+	if (threads.empty())
+		return;
+
+	job = STOP;
+	start_barrier->arrive_and_wait();
+	for (auto &t : threads)
+		t.join();
+	threads.clear();
+	for (int i = 0; i < num_threads; i++)
+		tis[i].~ThreadInfo();
+	large_free(tis, num_threads * sizeof(ThreadInfo));
+}
+
+void Pool::resize(size_t num, numa::Policy policy) {
+	auto next = numa::plan(num, policy);
+	if (placement == next)
 		return;
 
 	std::unique_lock lock(mtx);
-
-	stop = true;
-	start_barrier->arrive_and_wait();
-	for (auto &t : threads) {
-		t.join();
-	}
-	threads.clear();
-	for (size_t i = 0; i < num_threads; ++i) {
-		tis[i].~ThreadInfo();
-	}
-	large_free(tis, num_threads * sizeof(ThreadInfo));
-
+	bool was_bound = !placement.empty() && !placement.front().cpus.empty();
+	stop_workers();
+	if (was_bound || !next.front().cpus.empty())
+		networks.clear();
 	num_threads = num;
-	stop = false;
+	placement = std::move(next);
 	tis = (ThreadInfo *)large_alloc(num_threads * sizeof(ThreadInfo));
 	start_barrier = std::make_unique<std::barrier<>>(num_threads + 1);
 	ready_barrier = std::make_unique<std::barrier<>>(num_threads + 1);
-	init_barrier = std::make_unique<std::barrier<>>(num_threads + 1);
-	for (size_t i = 0; i < num_threads; ++i) {
-		threads.emplace_back(&Pool::thread_loop, this, i);
+
+	if (!start_workers()) {
+		std::cout << "info string le NUMA est décrissé" << std::endl;
+		placement = numa::plan(num, numa::NONE);
+		start_workers();
 	}
-	init_barrier->arrive_and_wait();
+
+	if (!ttable.TT || was_bound || !placement.front().cpus.empty()) {
+		ttable.allocate(ttable.TT_SIZE);
+		run(CLEAR_HASH);
+	}
+}
+
+bool Pool::start_workers() {
+	bool load = networks.empty();
+	for (int n = networks.size(); n < placement.size(); n++)
+		networks.emplace_back(new (large_alloc(sizeof(Network))) Network);
+
+	std::atomic<bool> failed = false;
+	std::barrier<> sync(num_threads);
+	for (int n = 0; n < placement.size(); n++) {
+		for (int j = 0; j < placement[n].threads; j++) {
+			size_t i = threads.size();
+			threads.emplace_back([this, &failed, &sync, load, i, n, j] {
+				if (!numa::bind(placement[n]))
+					failed = true;
+				sync.arrive_and_wait();
+				if (failed) {
+					ready_barrier->arrive_and_wait();
+					return;
+				}
+
+				// Load the net once per node after binding
+				if (load && j == 0)
+					networks[n]->load();
+				sync.arrive_and_wait();
+
+				new (&tis[i]) ThreadInfo(*networks[n]);
+				ready_barrier->arrive_and_wait();
+				thread_loop(i);
+			});
+		}
+	}
+	ready_barrier->arrive_and_wait();
+	if (!failed)
+		return true;
+
+	// Retry without binding any threads
+	for (auto &t : threads)
+		t.join();
+	threads.clear();
+	networks.clear();
+	return false;
+}
+
+void Pool::run(Job task) {
+	job = task;
+	start_barrier->arrive_and_wait();
+	ready_barrier->arrive_and_wait();
+}
+
+void Pool::clear_hash(size_t size) {
+	std::unique_lock lock(mtx);
+	if (size != ttable.TT_SIZE)
+		ttable.allocate(size);
+	run(CLEAR_HASH);
+}
+
+void Pool::clear_search_vars() {
+	std::unique_lock lock(mtx);
+	run(CLEAR_HISTORY);
 }
 
 void Pool::thread_loop(size_t i) {
-#ifdef USE_NUMA
-	int node = i % numa_num_configured_nodes();
-	numa_run_on_node(node);
-	sched_yield();
-#endif
-	new (&tis[i]) ThreadInfo(); // construct in thread loop for better NUMA locality
-	init_barrier->arrive_and_wait();
 	while (true) {
 		start_barrier->arrive_and_wait();
-		if (stop)
-			break;
-		if (i == 0)
-			ttable.inc_gen();
-		{
-			std::shared_lock lock(mtx);
+		switch (job) {
+		case STOP:
+			return;
+		case CLEAR_HASH:
+			if (i == 0)
+				ttable.age = 0;
+			ttable.clear_range(i, num_threads);
 			ready_barrier->arrive_and_wait();
-
+			break;
+		case CLEAR_HISTORY:
+			::clear_search_vars(tis[i]);
+			ready_barrier->arrive_and_wait();
+			break;
+		case SEARCH: {
+			std::shared_lock lock(mtx);
+			if (i == 0)
+				ttable.inc_gen();
+			tis[i].am.full_refresh(pos, 0);
+			ready_barrier->arrive_and_wait();
 			iterativedeepening(pos, tis[i], depth);
+			break;
+		}
 		}
 	}
 }
@@ -97,7 +172,6 @@ void Pool::search(Position &pos, RepetitionHandler &rp, int64_t time, int depth,
 	for (int t = 0; t < num_threads; t++) {
 		ThreadInfo &ti = tis[t];
 		ti.rp = rp;
-		ti.am.full_refresh(pos, 0);
 		ti.seldepth = 0;
 		nodes[t] = 0;
 		ti.id = t;
@@ -113,8 +187,7 @@ void Pool::search(Position &pos, RepetitionHandler &rp, int64_t time, int depth,
 	}
 	tb_moves = tbman.probe_moves(pos, rep);
 
-	start_barrier->arrive_and_wait();
-	ready_barrier->arrive_and_wait();
+	run(SEARCH);
 }
 
 std::pair<Move, Value> Pool::wait_finished() {

@@ -18,19 +18,6 @@
 
 #include "eval.hpp"
 
-#ifdef __linux__
-alignas(2 * 1024 * 1024) Network nnue_network;
-#else
-Network nnue_network;
-#endif
-
-__attribute__((constructor(102))) void init_network() {
-#ifdef __linux__
-	madvise(&nnue_network, sizeof(nnue_network), MADV_HUGEPAGE);
-#endif
-	nnue_network.load();
-}
-
 Value simple_eval(Position &pos) {
 	Value score = 0;
 	for (int i = 0; i < 6; i++) {
@@ -49,9 +36,9 @@ Value eval(Position &pos, AccumulatorManager &am) {
 	int nbucket = (npieces - 2) / 4;
 
 	if (pos.side == WHITE) {
-		score = nnue_eval(nnue_network, am.current().w_acc, am.current().b_acc, am.current().w_threats, am.current().b_threats, nbucket);
+		score = nnue_eval(am.net, am.current().w_acc, am.current().b_acc, am.current().w_threats, am.current().b_threats, nbucket);
 	} else {
-		score = -nnue_eval(nnue_network, am.current().b_acc, am.current().w_acc, am.current().b_threats, am.current().w_threats, nbucket);
+		score = -nnue_eval(am.net, am.current().b_acc, am.current().w_acc, am.current().b_threats, am.current().w_threats, nbucket);
 	}
 
 	const int mat_phase = PawnValue * arch::popcnt(pos.piece_boards[PAWN]) + KnightValue * arch::popcnt(pos.piece_boards[KNIGHT]) +
@@ -65,7 +52,7 @@ Value adjust_eval_50mr(Position &pos, Value eval) {
 	return (int64_t)eval * (200 - pos.halfmove) / 200;
 }
 
-std::array<Value, 8> debug_eval(Position &pos) {
+std::array<Value, 8> debug_eval(Position &pos, const Network &net) {
 	if (!(pos.piece_boards[KING] & pos.piece_boards[OCC(BLACK)])) {
 		// If black has no king, this is mate for white
 		return {VALUE_MATE, 0, 0, 0, 0, 0, 0, 0};
@@ -78,23 +65,16 @@ std::array<Value, 8> debug_eval(Position &pos) {
 		return {0, 0, 0, 0, 0, 0, 0, 0}; // Draw by 50 moves
 	}
 
-	Square wkingsq = (Square)arch::tzcnt(pos.piece_boards[KING] & pos.piece_boards[OCC(WHITE)]);
-	Square bkingsq = (Square)arch::tzcnt(pos.piece_boards[KING] & pos.piece_boards[OCC(BLACK)]);
-	int winbucket = IBUCKET_LAYOUT[wkingsq];
-	int binbucket = IBUCKET_LAYOUT[bkingsq ^ 56];
-
-	AccumulatorManager *am = new AccumulatorManager(pos);
-
-	int npieces = arch::popcnt(pos.piece_boards[OCC(WHITE)] | pos.piece_boards[OCC(BLACK)]);
+	AccumulatorManager *am = new AccumulatorManager(pos, net);
 
 	std::array<Value, 8> score = {};
 	if (pos.side == WHITE) {
 		for (int i = 0; i < 8; i++) {
-			score[i] = nnue_eval(nnue_network, am->current().w_acc, am->current().b_acc, am->current().w_threats, am->current().b_threats, i);
+			score[i] = nnue_eval(net, am->current().w_acc, am->current().b_acc, am->current().w_threats, am->current().b_threats, i);
 		}
 	} else {
 		for (int i = 0; i < 8; i++) {
-			score[i] = -nnue_eval(nnue_network, am->current().b_acc, am->current().w_acc, am->current().b_threats, am->current().w_threats, i);
+			score[i] = -nnue_eval(net, am->current().b_acc, am->current().w_acc, am->current().b_threats, am->current().w_threats, i);
 		}
 	}
 
