@@ -75,11 +75,9 @@ namespace numa {
 			nodes.push_back({id, std::move(cpus)});
 		return nodes;
 	}
-#endif
 
 	std::vector<Node> plan(int threads, Policy policy) {
 		std::vector<Node> unbound = {{-1, {}, threads}};
-#ifdef __linux__
 		if (policy == NONE || threads == 1)
 			return unbound;
 
@@ -96,13 +94,9 @@ namespace numa {
 		}
 		std::erase_if(nodes, [](const Node &node) { return node.threads == 0; });
 		return nodes;
-#else
-		return unbound;
-#endif
 	}
 
 	bool bind(const Node &node) {
-#ifdef __linux__
 		if (!node.cpus.empty()) {
 			std::vector<cpu_set_t> mask(1 + node.cpus.back() / CPU_SETSIZE);
 			int bytes = mask.size() * sizeof(cpu_set_t);
@@ -111,7 +105,15 @@ namespace numa {
 				CPU_SET_S(cpu, bytes, mask.data());
 			return sched_setaffinity(0, bytes, mask.data()) == 0;
 		}
-#endif
 		return true;
 	}
+#else
+	std::vector<Node> plan(int threads, Policy policy) {
+		return {{-1, {}, threads}};
+	}
+
+	bool bind(const Node &node) {
+		return true;
+	}
+#endif
 }
