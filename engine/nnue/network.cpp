@@ -86,30 +86,21 @@ int32_t nnue_eval(const Network &net, const Accumulator &stm, const Accumulator 
 	alignas(64) float l2[L2_SIZE * 2];
 	alignas(64) float l3[L3_SIZE];
 
-	// Pairwise mul
-	for (int i = 0; i < L1_SIZE / 2; i += SHORTS_PER_VEC) {
-		ivec stm_val1 = simd::load_ivec((ivec *)&stm.val[i]);
-		ivec stm_val2 = simd::load_ivec((ivec *)&stm.val[i + L1_SIZE / 2]);
-		ivec ntm_val1 = simd::load_ivec((ivec *)&ntm.val[i]);
-		ivec ntm_val2 = simd::load_ivec((ivec *)&ntm.val[i + L1_SIZE / 2]);
+	// mul the psqt and threats pairwise
+	auto pair = [&](const Accumulator &psqt, const Accumulator &threats, int i) {
+		auto load = [&](int j) {
+			return simd::add_i16(simd::load_ivec((const ivec *)&psqt.val[j]), simd::load_ivec((const ivec *)&threats.val[j]));
+		};
+		ivec a = simd::clamp_i16(load(i), zero, clip);
+		ivec b = simd::min_i16(load(i + L1_SIZE / 2), clip);
+		return simd::shift_mulhi(a, b);
+	};
 
-		// Combine PSQT and threats before clipping
-		stm_val1 = simd::add_i16(stm_val1, simd::load_ivec((ivec *)&stm_threats.val[i]));
-		stm_val2 = simd::add_i16(stm_val2, simd::load_ivec((ivec *)&stm_threats.val[i + L1_SIZE / 2]));
-		ntm_val1 = simd::add_i16(ntm_val1, simd::load_ivec((ivec *)&ntm_threats.val[i]));
-		ntm_val2 = simd::add_i16(ntm_val2, simd::load_ivec((ivec *)&ntm_threats.val[i + L1_SIZE / 2]));
-
-		stm_val1 = simd::clamp_i16(stm_val1, zero, clip);
-		stm_val2 = simd::clamp_i16(stm_val2, zero, clip);
-
-		ntm_val1 = simd::clamp_i16(ntm_val1, zero, clip);
-		ntm_val2 = simd::clamp_i16(ntm_val2, zero, clip);
-
-		ivec stm_pair = simd::shift_mulhi(stm_val1, stm_val2);
-		ivec ntm_pair = simd::shift_mulhi(ntm_val1, ntm_val2);
-
-		simd::store_u16_u8(&l1[i], stm_pair);
-		simd::store_u16_u8(&l1[i + L1_SIZE / 2], ntm_pair);
+	for (int i = 0; i < L1_SIZE / 2; i += BYTES_PER_VEC) {
+		ivec a = simd::pack_i16_u8(pair(stm, stm_threats, i), pair(stm, stm_threats, i + SHORTS_PER_VEC));
+		ivec b = simd::pack_i16_u8(pair(ntm, ntm_threats, i), pair(ntm, ntm_threats, i + SHORTS_PER_VEC));
+		simd::store_ivec((ivec *)&l1[i], a);
+		simd::store_ivec((ivec *)&l1[i + L1_SIZE / 2], b);
 	}
 
 	for (int i = 0; i < L2_SIZE; i += L1_UNROLL) {

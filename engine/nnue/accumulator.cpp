@@ -49,7 +49,7 @@ int pp_index(bool perspective, Square kingsq, Piece first, Piece second, Square 
 	return m * (m - 1) / 2 + std::min(a, b);
 }
 
-void compute_threat_updates(const Position &before, const Position &after, Bitboard changed, AccumulatorManager::ThreatUpdate &tu) {
+void compute_threat_updates(const Network &net, const Position &before, const Position &after, Bitboard changed, AccumulatorManager::ThreatUpdate &tu) {
 	Square wkingsq = (Square)arch::tzcnt(before.piece_boards[KING] & before.piece_boards[OCC(WHITE)]);
 	Square bkingsq = (Square)arch::tzcnt(before.piece_boards[KING] & before.piece_boards[OCC(BLACK)]);
 
@@ -93,16 +93,14 @@ void compute_threat_updates(const Position &before, const Position &after, Bitbo
 			removed = arch::blsr(removed);
 			int w_t_index = threat_index(WHITE, wkingsq, old_piece, before.mailbox[dst], src, dst);
 			int b_t_index = threat_index(BLACK, bkingsq, old_piece, before.mailbox[dst], src, dst);
-			if (w_t_index >= 0) tu.remove_white(w_t_index);
-			if (b_t_index >= 0) tu.remove_black(b_t_index);
+			tu.remove(net, w_t_index, b_t_index);
 		}
 		while (added) {
 			Square dst = (Square)arch::tzcnt(added);
 			added = arch::blsr(added);
 			int w_t_index = threat_index(WHITE, wkingsq, new_piece, after.mailbox[dst], src, dst);
 			int b_t_index = threat_index(BLACK, bkingsq, new_piece, after.mailbox[dst], src, dst);
-			if (w_t_index >= 0) tu.add_white(w_t_index);
-			if (b_t_index >= 0) tu.add_black(b_t_index);
+			tu.add(net, w_t_index, b_t_index);
 		}
 
 		affected = arch::blsr(affected);
@@ -112,8 +110,7 @@ void compute_threat_updates(const Position &before, const Position &after, Bitbo
 	Bitboard new_p = after.piece_boards[PAWN] & ~(Rank1Bits | Rank8Bits);
 
 	// capts can change color of "pawn" on same square
-	Bitboard changed_p = ((old_p & before.piece_boards[OCC(WHITE)]) ^ (new_p & after.piece_boards[OCC(WHITE)]))
-						  | ((old_p & before.piece_boards[OCC(BLACK)]) ^ (new_p & after.piece_boards[OCC(BLACK)]));
+	Bitboard changed_p = changed & (old_p | new_p);
 	while (changed_p) {
 		Square src = (Square)arch::tzcnt(changed_p);
 		changed_p = arch::blsr(changed_p);
@@ -128,8 +125,7 @@ void compute_threat_updates(const Position &before, const Position &after, Bitbo
 				removed = arch::blsr(removed);
 				int w_p_index = pp_index(WHITE, wkingsq, before.mailbox[src], before.mailbox[dst], src, dst);
 				int b_p_index = pp_index(BLACK, bkingsq, before.mailbox[src], before.mailbox[dst], src, dst);
-				tu.remove_white(w_p_index);
-				tu.remove_black(b_p_index);
+				tu.remove(net, w_p_index, b_p_index);
 			}
 		}
 
@@ -141,8 +137,7 @@ void compute_threat_updates(const Position &before, const Position &after, Bitbo
 				added = arch::blsr(added);
 				int w_p_index = pp_index(WHITE, wkingsq, after.mailbox[src], after.mailbox[dst], src, dst);
 				int b_p_index = pp_index(BLACK, bkingsq, after.mailbox[src], after.mailbox[dst], src, dst);
-				tu.add_white(w_p_index);
-				tu.add_black(b_p_index);
+				tu.add(net, w_p_index, b_p_index);
 			}
 		}
 	}
@@ -236,31 +231,60 @@ void AccumulatorManager::refresh_threats(Position &pos, int index, bool perspect
 	accs[index].threats_correct[perspective] = true;
 }
 
+// tile apply updates
+template<typename T>
+void apply_updates(const Accumulator &prev, Accumulator &acc, const T *const *adds, int nadds, const T *const *removes, int nremoves) {
+	auto load = [](const T *weights) {
+		if constexpr (sizeof(T) == 1)
+			return simd::load_i8_i16(weights);
+		else
+			return simd::load_ivec((const ivec *)weights);
+	};
+
+	constexpr int TILE = 8;
+	static_assert(L1_SIZE % (TILE * SHORTS_PER_VEC) == 0);
+	for (int k = 0; k < L1_SIZE; k += TILE * SHORTS_PER_VEC) {
+		ivec sums[TILE];
+		for (int v = 0; v < TILE; v++)
+			sums[v] = simd::load_ivec((const ivec *)&prev.val[k + v * SHORTS_PER_VEC]);
+		for (int j = 0; j < nadds; j++) {
+			for (int v = 0; v < TILE; v++)
+				sums[v] = simd::add_i16(sums[v], load(adds[j] + k + v * SHORTS_PER_VEC));
+		}
+		for (int j = 0; j < nremoves; j++) {
+			for (int v = 0; v < TILE; v++)
+				sums[v] = simd::sub_i16(sums[v], load(removes[j] + k + v * SHORTS_PER_VEC));
+		}
+		for (int v = 0; v < TILE; v++)
+			simd::store_ivec((ivec *)&acc.val[k + v * SHORTS_PER_VEC], sums[v]);
+	}
+}
+
 void AccumulatorManager::refresh_finny(Position &pos, int index, bool perspective) {
 	int bucket = perspective == WHITE ? accs[index].winbucket : accs[index].binbucket;
 	Accumulator &cached = perspective == WHITE ? finny.accs[bucket].w_acc : finny.accs[bucket].b_acc;
 	Accumulator &acc = perspective == WHITE ? accs[index].w_acc : accs[index].b_acc;
 
+	const int16_t *adds[64], *removes[64];
+	int nadds = 0, nremoves = 0;
 	for (int i = 0; i < 64; i++) {
 		Piece piece = pos.mailbox[i];
-		Piece prev_piece = finny.mailboxes[bucket][perspective][i];
+		Piece &prev_piece = finny.mailboxes[bucket][perspective][i];
 		if (piece == prev_piece) continue;
 
 		if (piece != NO_PIECE) {
 			int p_index = calculate_index((Square)i, PieceType(piece & 7), piece >> 3, perspective, bucket);
-			for (int k = 0; k < L1_SIZE; k++) {
-				cached.val[k] += net.accumulator_weights[p_index][k];
-			}
+			adds[nadds++] = net.accumulator_weights[p_index];
 		}
 		if (prev_piece != NO_PIECE) {
 			int p_index = calculate_index((Square)i, PieceType(prev_piece & 7), prev_piece >> 3, perspective, bucket);
-			for (int k = 0; k < L1_SIZE; k++) {
-				cached.val[k] -= net.accumulator_weights[p_index][k];
-			}
+			removes[nremoves++] = net.accumulator_weights[p_index];
 		}
-		finny.mailboxes[bucket][perspective][i] = piece;
+		prev_piece = piece;
 	}
-	acc = cached;
+
+	apply_updates(cached, acc, adds, nadds, removes, nremoves);
+	cached = acc;
 	accs[index].correct[perspective] = true;
 }
 
@@ -320,35 +344,15 @@ void AccumulatorManager::apply_lazy(Position &pos) {
 				for (int i = index + 1; i <= idx; i++) {
 					auto &tu = threatupdates[i];
 					if (!tu.computed) {
-						compute_threat_updates(*tu.before, *tu.after, tu.changed, tu);
+						compute_threat_updates(net, *tu.before, *tu.after, tu.changed, tu);
 						tu.computed = true;
 					}
 					Accumulator &acc = perspective == WHITE ? accs[i].w_threats : accs[i].b_threats;
 					const Accumulator &prev = perspective == WHITE ? accs[i-1].w_threats : accs[i-1].b_threats;
-					int *adds = perspective == WHITE ? tu.w_adds : tu.b_adds;
-					int *removes = perspective == WHITE ? tu.w_removes : tu.b_removes;
-					int nadds = perspective == WHITE ? tu.widxa : tu.bidxa;
-					int nremoves = perspective == WHITE ? tu.widxr : tu.bidxr;
-					
-					// some simd magic
-					constexpr int TILE = 4;
-					for (int k = 0; k < L1_SIZE; k += TILE * SHORTS_PER_VEC) {
-						ivec sums[TILE];
-						for (int v = 0; v < TILE; v++)
-							sums[v] = simd::load_ivec((const ivec *)&prev.val[k + v * SHORTS_PER_VEC]);
-						for (int j = 0; j < nadds; j++) {
-							const int8_t *weights = net.threat_weights[adds[j]] + k;
-							for (int v = 0; v < TILE; v++)
-								sums[v] = simd::add_i16(sums[v], simd::load_i8_i16(weights + v * SHORTS_PER_VEC));
-						}
-						for (int j = 0; j < nremoves; j++) {
-							const int8_t *weights = net.threat_weights[removes[j]] + k;
-							for (int v = 0; v < TILE; v++)
-								sums[v] = simd::sub_i16(sums[v], simd::load_i8_i16(weights + v * SHORTS_PER_VEC));
-						}
-						for (int v = 0; v < TILE; v++)
-							simd::store_ivec((ivec *)&acc.val[k + v * SHORTS_PER_VEC], sums[v]);
-					}
+					if (perspective == WHITE)
+						apply_updates(prev, acc, tu.w_adds, tu.widxa, tu.w_removes, tu.widxr);
+					else
+						apply_updates(prev, acc, tu.b_adds, tu.bidxa, tu.b_removes, tu.bidxr);
 					accs[i].threats_correct[perspective] = true;
 				}
 			}
@@ -372,95 +376,39 @@ void AccumulatorManager::make_move(Position &pos, Move move, Position &pos_after
 	acc.winbucket = IBUCKET_LAYOUT[arch::tzcnt(pos_after.piece_boards[KING] & pos_after.piece_boards[OCC(WHITE)])];
 	acc.binbucket = IBUCKET_LAYOUT[arch::tzcnt(pos_after.piece_boards[KING] & pos_after.piece_boards[OCC(BLACK)]) ^ 56];
 
-	// 5 cases: quiet, promo, capture, en passant, castling
-	bool promo = move.type() == PROMOTION;
-	bool capture = pos.is_capture(move);
-	bool ep = move.type() == EN_PASSANT;
-	bool castle = move.type() == CASTLING;
+	auto &u = psqtupdates[idx];
+	u.deltas = 0;
+	auto record = [&](Square sq, Piece piece) {
+		PieceType pt = PieceType(piece & 7);
+		int w = calculate_index(sq, pt, piece >> 3, WHITE, winbucket);
+		int b = calculate_index(sq, pt, piece >> 3, BLACK, binbucket);
+		u.w_deltas[u.deltas] = w;
+		u.b_deltas[u.deltas] = b;
+		u.deltas++;
+		arch::prefetch(net.accumulator_weights[w]);
+		arch::prefetch(net.accumulator_weights[b]);
+	};
 
-	Bitboard changed = square_bits(move.src()) | square_bits(move.dst());
-	if (ep) {
-		changed |= square_bits(Square((move.src() & 0b111000) | (move.dst() & 0b000111)));
-	} else if (castle) {
+	tu.changed = square_bits(move.src()) | square_bits(move.dst());
+	record(move.src(), pos.mailbox[move.src()]);
+	if (move.type() == CASTLING) {
 		int rank = pos.side == WHITE ? 0 : 56;
-		changed |= square_bits(Square(rank + (move.src() < move.dst() ? SQ_G1 : SQ_C1)));
-		changed |= square_bits(Square(rank + (move.src() < move.dst() ? SQ_F1 : SQ_D1)));
-	}
-	tu.changed = changed;
-
-	if (castle) {
-		Square king_dest, rook_dest;
-		if (pos.side == WHITE) {
-			king_dest = move.src() < move.dst() ? SQ_G1 : SQ_C1;
-			rook_dest = move.src() < move.dst() ? SQ_F1 : SQ_D1;
-		} else {
-			king_dest = move.src() < move.dst() ? SQ_G8 : SQ_C8;
-			rook_dest = move.src() < move.dst() ? SQ_F8 : SQ_D8;
-		}
-		// 4 updates: rm king, rm rook, add king, add rook
-		int windex1 = calculate_index(move.src(), KING, pos.side, 0, winbucket);
-		int bindex1 = calculate_index(move.src(), KING, pos.side, 1, binbucket);
-		int windex2 = calculate_index(move.dst(), ROOK, pos.side, 0, winbucket);
-		int bindex2 = calculate_index(move.dst(), ROOK, pos.side, 1, binbucket);
-		int windex3 = calculate_index(king_dest, KING, pos.side, 0, winbucket);
-		int bindex3 = calculate_index(king_dest, KING, pos.side, 1, binbucket);
-		int windex4 = calculate_index(rook_dest, ROOK, pos.side, 0, winbucket);
-		int bindex4 = calculate_index(rook_dest, ROOK, pos.side, 1, binbucket);
-		psqtupdates[idx] = {windex1, bindex1, windex2, bindex2, windex3, bindex3, windex4, bindex4};
+		Square king_dest = Square(rank + (move.src() < move.dst() ? SQ_G1 : SQ_C1));
+		Square rook_dest = Square(rank + (move.src() < move.dst() ? SQ_F1 : SQ_D1));
+		tu.changed |= square_bits(king_dest) | square_bits(rook_dest);
+		record(move.dst(), pos.mailbox[move.dst()]);
+		record(king_dest, pos_after.mailbox[king_dest]);
+		record(rook_dest, pos_after.mailbox[rook_dest]);
 		return;
 	}
 
-	if (ep) {
-		// 3 updates: rm pawn, rm taken pawn, add pawn
+	if (move.type() == EN_PASSANT) {
 		Square taken_pawn = Square((move.src() & 0b111000) | (move.dst() & 0b000111));
-		int windex1 = calculate_index(move.src(), PAWN, pos.side, 0, winbucket);
-		int bindex1 = calculate_index(move.src(), PAWN, pos.side, 1, binbucket);
-		int windex2 = calculate_index(taken_pawn, PAWN, !pos.side, 0, winbucket);
-		int bindex2 = calculate_index(taken_pawn, PAWN, !pos.side, 1, binbucket);
-		int windex3 = calculate_index(move.dst(), PAWN, pos.side, 0, winbucket);
-		int bindex3 = calculate_index(move.dst(), PAWN, pos.side, 1, binbucket);
-		psqtupdates[idx] = {windex1, bindex1, windex2, bindex2, windex3, bindex3};
-		return;
+		tu.changed |= square_bits(taken_pawn);
+		record(taken_pawn, pos.mailbox[taken_pawn]);
+	} else if (pos.is_capture(move)) {
+		record(move.dst(), pos.mailbox[move.dst()]);
 	}
 
-	if (promo) {
-		if (!capture) {
-			// 2 updates: rm pawn, add promo piece
-			int windex1 = calculate_index(move.src(), PAWN, pos.side, 0, winbucket);
-			int bindex1 = calculate_index(move.src(), PAWN, pos.side, 1, binbucket);
-			int windex2 = calculate_index(move.dst(), PieceType(move.promotion() + KNIGHT), pos.side, 0, winbucket);
-			int bindex2 = calculate_index(move.dst(), PieceType(move.promotion() + KNIGHT), pos.side, 1, binbucket);
-			psqtupdates[idx] = {windex1, bindex1, windex2, bindex2};
-		} else {
-			// 3 updates: rm pawn, rm captured piece, add promo piece
-			int windex1 = calculate_index(move.src(), PAWN, pos.side, 0, winbucket);
-			int bindex1 = calculate_index(move.src(), PAWN, pos.side, 1, binbucket);
-			PieceType captured_pt = PieceType(pos.mailbox[move.dst()] & 7);
-			int windex2 = calculate_index(move.dst(), captured_pt, !pos.side, 0, winbucket);
-			int bindex2 = calculate_index(move.dst(), captured_pt, !pos.side, 1, binbucket);
-			int windex3 = calculate_index(move.dst(), PieceType(move.promotion() + KNIGHT), pos.side, 0, winbucket);
-			int bindex3 = calculate_index(move.dst(), PieceType(move.promotion() + KNIGHT), pos.side, 1, binbucket);
-			psqtupdates[idx] = {windex1, bindex1, windex2, bindex2, windex3, bindex3};
-		}
-		return;
-	}
-
-	if (capture) {
-		// 3 updates: rm piece, rm captured, add piece
-		int windex1 = calculate_index(move.src(), PieceType(pos.mailbox[move.src()] & 7), pos.side, 0, winbucket);
-		int bindex1 = calculate_index(move.src(), PieceType(pos.mailbox[move.src()] & 7), pos.side, 1, binbucket);
-		int windex2 = calculate_index(move.dst(), PieceType(pos.mailbox[move.dst()] & 7), !pos.side, 0, winbucket);
-		int bindex2 = calculate_index(move.dst(), PieceType(pos.mailbox[move.dst()] & 7), !pos.side, 1, binbucket);
-		int windex3 = calculate_index(move.dst(), PieceType(pos.mailbox[move.src()] & 7), pos.side, 0, winbucket);
-		int bindex3 = calculate_index(move.dst(), PieceType(pos.mailbox[move.src()] & 7), pos.side, 1, binbucket);
-		psqtupdates[idx] = {windex1, bindex1, windex2, bindex2, windex3, bindex3};
-		return;
-	}
-
-	// 2 updates: rm piece, add piece
-	int windex1 = calculate_index(move.src(), PieceType(pos.mailbox[move.src()] & 7), pos.side, 0, winbucket);
-	int bindex1 = calculate_index(move.src(), PieceType(pos.mailbox[move.src()] & 7), pos.side, 1, binbucket);
-	int windex2 = calculate_index(move.dst(), PieceType(pos.mailbox[move.src()] & 7), pos.side, 0, winbucket);
-	int bindex2 = calculate_index(move.dst(), PieceType(pos.mailbox[move.src()] & 7), pos.side, 1, binbucket);
-	psqtupdates[idx] = {windex1, bindex1, windex2, bindex2};
+	record(move.dst(), pos_after.mailbox[move.dst()]);
 }

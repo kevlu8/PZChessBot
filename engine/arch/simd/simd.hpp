@@ -80,6 +80,7 @@ namespace simd {
 	ivec load_i8_i16(const int8_t *p);
 	void store_ivec(ivec *p, ivec v);
 
+	ivec min_i16(ivec a, ivec b);
 	ivec clamp_i16(ivec x, ivec lo, ivec hi);
 	fvec clamp_f32(fvec x, fvec lo, fvec hi);
 
@@ -94,7 +95,7 @@ namespace simd {
 
 	void store_f32(float *p, fvec v);
 
-	void store_u16_u8(uint8_t *p, ivec v);
+	ivec pack_i16_u8(ivec a, ivec b);
 	float reduce_add_ps(fvec v);
 	int32_t reduce_add_epi32(ivec v);
 };

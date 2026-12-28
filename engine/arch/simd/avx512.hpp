@@ -63,6 +63,10 @@ namespace simd {
 		_mm512_storeu_si512(p, v);
 	}
 
+	ivec min_i16(ivec a, ivec b) {
+		return _mm512_min_epi16(a, b);
+	}
+
 	ivec clamp_i16(ivec x, ivec lo, ivec hi) {
 		x = _mm512_max_epi16(x, lo);
 		x = _mm512_min_epi16(x, hi);
@@ -110,8 +114,9 @@ namespace simd {
 		_mm512_storeu_ps(p, v);
 	}
 
-	void store_u16_u8(uint8_t *p, ivec v) {
-		_mm256_storeu_si256((__m256i *)p, _mm512_cvtusepi16_epi8(v));
+	ivec pack_i16_u8(ivec a, ivec b) {
+		ivec order = _mm512_setr_epi64(0, 2, 4, 6, 1, 3, 5, 7);
+		return _mm512_permutexvar_epi64(order, _mm512_packus_epi16(a, b));
 	}
 
 	float reduce_add_ps(fvec v) {

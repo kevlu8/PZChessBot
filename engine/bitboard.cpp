@@ -557,7 +557,7 @@ void Position::print_board() const {
 #endif
 }
 
-void Position::make_move(Move move) {
+void Position::make_move(Move move, TTable *tt) {
 #ifdef SANCHECK
 	char before[64];
 	sanity_check(before);
@@ -732,6 +732,9 @@ void Position::make_move(Move move) {
 		zobrist ^= zobrist_ep[tmp_ep_square & 0b111];
 	ep_square = tmp_ep_square;
 
+	if (tt)
+		arch::prefetch(&tt->TT[zobrist & (tt->TT_SIZE - 1)]);
+
 	halfmove++;
 	fullmove++;
 
@@ -796,15 +799,13 @@ void Position::recompute_hash() {
 }
 
 bool RepetitionHandler::threefold(int ply, uint64_t hash) {
-	int cnt = 0, plies = 0;
-	for (int idx = hash_hist.size() - 1; idx >= 0; idx--) {
-		const uint64_t& h = hash_hist[idx];
-		if (h == hash)
-			cnt++;
-		if (plies < ply && cnt >= 2)
+	bool repeated = false;
+	for (int plies = 2; plies < hash_hist.size(); plies += 2) {
+		if (hash_hist[hash_hist.size() - 1 - plies] != hash)
+			continue;
+		if (plies < ply || repeated)
 			return true;
-		plies++;
-		if (cnt >= 3) return true;
+		repeated = true;
 	}
 	return false;
 }

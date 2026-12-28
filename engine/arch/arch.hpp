@@ -61,5 +61,5 @@ namespace arch {
 #endif
 
 	// Move data closer to the processor using T0 hint
-	void prefetch(void *p);
+	void prefetch(const void *p);
 }

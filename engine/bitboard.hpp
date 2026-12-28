@@ -113,7 +113,7 @@ struct Position {
 	void reset_startpos() { reset_pos(); }
 	void reset(std::string fen) { reset_pos(); load_fen(fen); }
 
-	void make_move(Move);
+	void make_move(Move, TTable *tt = nullptr);
 	void update_control();
 
 	void legal_moves(pzstd::vector<Move> &) const;
