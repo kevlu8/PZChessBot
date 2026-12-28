@@ -21,18 +21,17 @@
 
 std::pair<Move, int> pick_next(pzstd::vector<std::pair<Move, int>> &scores, int &end) {
 	if (end == 0) return {NullMove, 0}; // Ran out
-	Move best_move = NullMove;
-	int best_score = -2147483647;
+	int best_score = scores[0].second;
 	int idx = 0;
-	for (int i = 0; i < end; i++) {
+	for (int i = 1; i < end; i++) {
 		if (scores[i].second > best_score) {
 			best_score = scores[i].second;
-			best_move = scores[i].first;
 			idx = i;
 		}
 	}
-	std::swap(scores[idx], scores[--end]);
-	return {best_move, best_score};
+	auto best = scores[idx];
+	scores[idx] = scores[--end];
+	return best;
 }
 
 MovePicker::MovePicker(Position &pos, SSEntry *ss, int ply, History *main_hist, std::optional<TTable::TTEntry> &tentry) : pos(pos), ss(ss), ply(ply), main_hist(main_hist) {

@@ -54,14 +54,20 @@ struct AccumulatorManager {
 			widxa = widxr = bidxa = bidxr = 0;
 		}
 
+		const int8_t *prefetch(const int8_t *weights) {
+			for (int i = 0; i < 4; i++)
+				arch::prefetch(weights + 64 * i);
+			return weights;
+		}
+
 		void add(const Network &net, int w, int b) {
-			if (w >= 0) w_adds[widxa++] = net.threat_weights[w];
-			if (b >= 0) b_adds[bidxa++] = net.threat_weights[b];
+			if (w >= 0) w_adds[widxa++] = prefetch(net.threat_weights[w]);
+			if (b >= 0) b_adds[bidxa++] = prefetch(net.threat_weights[b]);
 		}
 
 		void remove(const Network &net, int w, int b) {
-			if (w >= 0) w_removes[widxr++] = net.threat_weights[w];
-			if (b >= 0) b_removes[bidxr++] = net.threat_weights[b];
+			if (w >= 0) w_removes[widxr++] = prefetch(net.threat_weights[w]);
+			if (b >= 0) b_removes[bidxr++] = prefetch(net.threat_weights[b]);
 		}
 	};
 
@@ -71,6 +77,7 @@ struct AccumulatorManager {
 		};
 
 		Entry accs[NINPUTS * 2];
+		Bitboard piece_boards[NINPUTS * 2][2][8] = {};
 		Piece mailboxes[NINPUTS * 2][2][64];
 
 		explicit Cache(const Network &net) {
