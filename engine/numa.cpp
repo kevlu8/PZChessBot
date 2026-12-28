@@ -46,7 +46,7 @@ namespace numa {
 		return node;
 	}
 
-	static std::vector<Node> discover(int threads, Policy policy) {
+	static std::vector<Node> discover_numa_nodes(int threads, Policy policy) {
 		std::vector<cpu_set_t> allowed(1);
 		while (sched_getaffinity(0, allowed.size() * sizeof(cpu_set_t), allowed.data()) != 0) {
 			if (errno != EINVAL)
@@ -81,7 +81,7 @@ namespace numa {
 		if (policy == NONE || threads == 1)
 			return unbound;
 
-		auto nodes = discover(threads, policy);
+		auto nodes = discover_numa_nodes(threads, policy);
 		if (nodes.size() < 2)
 			return unbound;
 
