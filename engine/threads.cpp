@@ -42,11 +42,7 @@ void Pool::stop_workers() {
 	for (auto &t : threads)
 		t.join();
 	threads.clear();
-<<<<<<< HEAD
 	for (int i = 0; i < num_threads; i++)
-=======
-	for (size_t i = 0; i < num_threads; i++)
->>>>>>> be059b7 (Improve NUMA handling and add network duplication)
 		tis[i].~ThreadInfo();
 	large_free(tis, num_threads * sizeof(ThreadInfo));
 }
