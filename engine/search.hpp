@@ -72,7 +72,7 @@ struct alignas(4096) ThreadInfo {
 	AccumulatorManager am;
 	bool nmp_disable = false;
 
-	ThreadInfo() : am(pos) {
+	explicit ThreadInfo(const Network &net) : am(pos, net) {
 		ss = (new SSEntry[MAX_PLY + 16]) + 8;
 	}
 

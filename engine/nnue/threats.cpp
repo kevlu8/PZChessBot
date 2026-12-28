@@ -17,6 +17,7 @@
  */
 
 #include "threats.hpp"
+#include "network.hpp"
 
 int16_t PIECE_THREAT_INDEX[14][64][64];
 

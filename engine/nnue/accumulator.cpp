@@ -148,29 +148,29 @@ void compute_threat_updates(const Position &before, const Position &after, Bitbo
 	}
 }
 
-void AccumulatorManager::AccumulatorPair::update_add(Square sq, PieceType pt, bool side, int wbucket, int bbucket) {
+void AccumulatorManager::AccumulatorPair::update_add(const Network &net, Square sq, PieceType pt, bool side, int wbucket, int bbucket) {
 	uint16_t w_index = calculate_index(sq, pt, side, 0, wbucket);
 	uint16_t b_index = calculate_index(sq, pt, side, 1, bbucket);
 	for (int i = 0; i < L1_SIZE; i++) {
-		w_acc.val[i] += nnue_network.accumulator_weights[w_index][i];
-		b_acc.val[i] += nnue_network.accumulator_weights[b_index][i];
+		w_acc.val[i] += net.accumulator_weights[w_index][i];
+		b_acc.val[i] += net.accumulator_weights[b_index][i];
 	}
 }
 
-void AccumulatorManager::AccumulatorPair::update_sub(Square sq, PieceType pt, bool side, int wbucket, int bbucket) {
+void AccumulatorManager::AccumulatorPair::update_sub(const Network &net, Square sq, PieceType pt, bool side, int wbucket, int bbucket) {
 	uint16_t w_index = calculate_index(sq, pt, side, 0, wbucket);
 	uint16_t b_index = calculate_index(sq, pt, side, 1, bbucket);
 	for (int i = 0; i < L1_SIZE; i++) {
-		w_acc.val[i] -= nnue_network.accumulator_weights[w_index][i];
-		b_acc.val[i] -= nnue_network.accumulator_weights[b_index][i];
+		w_acc.val[i] -= net.accumulator_weights[w_index][i];
+		b_acc.val[i] -= net.accumulator_weights[b_index][i];
 	}
 }
 
 void AccumulatorManager::full_refresh(Position &pos, int index) {
 	// Init the first accumulator so we have a basepoint
 	for (int i = 0; i < L1_SIZE; i++) {
-		accs[index].w_acc.val[i] = nnue_network.accumulator_biases[i];
-		accs[index].b_acc.val[i] = nnue_network.accumulator_biases[i];
+		accs[index].w_acc.val[i] = net.accumulator_biases[i];
+		accs[index].b_acc.val[i] = net.accumulator_biases[i];
 	}
 
 	Square wkingsq = (Square)arch::tzcnt(pos.piece_boards[KING] & pos.piece_boards[OCC(WHITE)]);
@@ -187,7 +187,7 @@ void AccumulatorManager::full_refresh(Position &pos, int index) {
 
 		if (piece != NO_PIECE) {
 			// Add to accumulator
-			accs[index].update_add((Square)i, pt, side, winbucket, binbucket);
+			accs[index].update_add(net, (Square)i, pt, side, winbucket, binbucket);
 		}
 	}
 
@@ -212,7 +212,7 @@ void AccumulatorManager::refresh_threats(Position &pos, int index, bool perspect
 			int t_index = threat_index(perspective, kingsq, piece, pos.mailbox[dst], (Square)i, dst);
 			if (t_index >= 0) {
 				for (int k = 0; k < L1_SIZE; k++) {
-					acc.val[k] += nnue_network.threat_weights[t_index][k];
+					acc.val[k] += net.threat_weights[t_index][k];
 				}
 			}
 			attacks = arch::blsr(attacks);
@@ -229,7 +229,7 @@ void AccumulatorManager::refresh_threats(Position &pos, int index, bool perspect
 			pairs = arch::blsr(pairs);
 			int idx = pp_index(perspective, kingsq, pos.mailbox[src], pos.mailbox[dst], src, dst);
 			for (int k = 0; k < L1_SIZE; k++) {
-				acc.val[k] += nnue_network.threat_weights[idx][k];
+				acc.val[k] += net.threat_weights[idx][k];
 			}
 		}
 	}
@@ -249,13 +249,13 @@ void AccumulatorManager::refresh_finny(Position &pos, int index, bool perspectiv
 		if (piece != NO_PIECE) {
 			int p_index = calculate_index((Square)i, PieceType(piece & 7), piece >> 3, perspective, bucket);
 			for (int k = 0; k < L1_SIZE; k++) {
-				cached.val[k] += nnue_network.accumulator_weights[p_index][k];
+				cached.val[k] += net.accumulator_weights[p_index][k];
 			}
 		}
 		if (prev_piece != NO_PIECE) {
 			int p_index = calculate_index((Square)i, PieceType(prev_piece & 7), prev_piece >> 3, perspective, bucket);
 			for (int k = 0; k < L1_SIZE; k++) {
-				cached.val[k] -= nnue_network.accumulator_weights[p_index][k];
+				cached.val[k] -= net.accumulator_weights[p_index][k];
 			}
 		}
 		finny.mailboxes[bucket][perspective][i] = piece;
@@ -286,17 +286,17 @@ void AccumulatorManager::apply_lazy(Position &pos) {
 					if (u.deltas == 2) {
 						// -+
 						for (int k = 0; k < L1_SIZE; k++) {
-							acc.val[k] = prev.val[k] - nnue_network.accumulator_weights[deltas[0]][k] + nnue_network.accumulator_weights[deltas[1]][k];
+							acc.val[k] = prev.val[k] - net.accumulator_weights[deltas[0]][k] + net.accumulator_weights[deltas[1]][k];
 						}
 					} else if (u.deltas == 3) {
 						// --+
 						for (int k = 0; k < L1_SIZE; k++) {
-							acc.val[k] = prev.val[k] - nnue_network.accumulator_weights[deltas[0]][k] - nnue_network.accumulator_weights[deltas[1]][k] + nnue_network.accumulator_weights[deltas[2]][k];
+							acc.val[k] = prev.val[k] - net.accumulator_weights[deltas[0]][k] - net.accumulator_weights[deltas[1]][k] + net.accumulator_weights[deltas[2]][k];
 						}
 					} else if (u.deltas == 4) {
 						// --++
 						for (int k = 0; k < L1_SIZE; k++) {
-							acc.val[k] = prev.val[k] - nnue_network.accumulator_weights[deltas[0]][k] - nnue_network.accumulator_weights[deltas[1]][k] + nnue_network.accumulator_weights[deltas[2]][k] + nnue_network.accumulator_weights[deltas[3]][k];
+							acc.val[k] = prev.val[k] - net.accumulator_weights[deltas[0]][k] - net.accumulator_weights[deltas[1]][k] + net.accumulator_weights[deltas[2]][k] + net.accumulator_weights[deltas[3]][k];
 						}
 					}
 					accs[i].correct[perspective] = true;
@@ -337,12 +337,12 @@ void AccumulatorManager::apply_lazy(Position &pos) {
 						for (int v = 0; v < TILE; v++)
 							sums[v] = simd::load_ivec((const ivec *)&prev.val[k + v * SHORTS_PER_VEC]);
 						for (int j = 0; j < nadds; j++) {
-							const int8_t *weights = nnue_network.threat_weights[adds[j]] + k;
+							const int8_t *weights = net.threat_weights[adds[j]] + k;
 							for (int v = 0; v < TILE; v++)
 								sums[v] = simd::add_i16(sums[v], simd::load_i8_i16(weights + v * SHORTS_PER_VEC));
 						}
 						for (int j = 0; j < nremoves; j++) {
-							const int8_t *weights = nnue_network.threat_weights[removes[j]] + k;
+							const int8_t *weights = net.threat_weights[removes[j]] + k;
 							for (int v = 0; v < TILE; v++)
 								sums[v] = simd::sub_i16(sums[v], simd::load_i8_i16(weights + v * SHORTS_PER_VEC));
 						}

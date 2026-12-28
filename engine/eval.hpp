@@ -21,10 +21,7 @@
 #include "bitboard.hpp"
 #include "nnue/network.hpp"
 #include "includes.hpp"
-#include "boardstate.hpp"
 #include "nnue/accumulator.hpp"
-
-extern Network nnue_network;
 
 Value simple_eval(Position &);
 
@@ -32,4 +29,4 @@ Value eval(Position &pos, AccumulatorManager &am);
 
 Value adjust_eval_50mr(Position &pos, Value eval);
 
-std::array<Value, 8> debug_eval(Position &pos);
+std::array<Value, 8> debug_eval(Position &pos, const Network &net);
