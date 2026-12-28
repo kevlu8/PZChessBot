@@ -42,7 +42,7 @@ void Pool::stop_workers() {
 	for (auto &t : threads)
 		t.join();
 	threads.clear();
-	for (size_t i = 0; i < num_threads; i++)
+	for (int i = 0; i < num_threads; i++)
 		tis[i].~ThreadInfo();
 	large_free(tis, num_threads * sizeof(ThreadInfo));
 }

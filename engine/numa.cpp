@@ -46,24 +46,22 @@ namespace numa {
 		return node;
 	}
 
-	static std::vector<Node> discover(size_t threads, Policy policy) {
-		// Respect the CPU mask set by the launcher
+	static std::vector<Node> discover(int threads, Policy policy) {
 		std::vector<cpu_set_t> allowed(1);
 		while (sched_getaffinity(0, allowed.size() * sizeof(cpu_set_t), allowed.data()) != 0) {
 			if (errno != EINVAL)
 				return {};
-			// The kernel CPU mask may exceed CPU_SETSIZE on large machines.
 			allowed.resize(2 * allowed.size());
 		}
 
-		// Let Linux schedule small searches (e.g. OpenBench)
-		size_t bytes = allowed.size() * sizeof(cpu_set_t);
-		size_t capacity = CPU_COUNT_S(bytes, allowed.data());
+		// low threads -> just let the os handle
+		int bytes = allowed.size() * sizeof(cpu_set_t);
+		int capacity = CPU_COUNT_S(bytes, allowed.data());
 		if (policy == AUTO && 2 * threads < capacity)
 			return {};
 
 		std::map<int, std::vector<int>> groups;
-		for (size_t cpu = 0; cpu < allowed.size() * CPU_SETSIZE; cpu++) {
+		for (int cpu = 0; cpu < allowed.size() * CPU_SETSIZE; cpu++) {
 			if (!CPU_ISSET_S(cpu, bytes, allowed.data()))
 				continue;
 			int id = node_of_cpu(cpu);
@@ -79,7 +77,7 @@ namespace numa {
 	}
 #endif
 
-	std::vector<Node> plan(size_t threads, Policy policy) {
+	std::vector<Node> plan(int threads, Policy policy) {
 		std::vector<Node> unbound = {{-1, {}, threads}};
 #ifdef __linux__
 		if (policy == NONE || threads == 1)
@@ -90,7 +88,7 @@ namespace numa {
 			return unbound;
 
 		// Pick the node with the lowest (threads + 1) / CPUs
-		for (size_t i = 0; i < threads; i++) {
+		for (int i = 0; i < threads; i++) {
 			auto best = std::min_element(nodes.begin(), nodes.end(), [](const Node &a, const Node &b) {
 				return (a.threads + 1) * b.cpus.size() < (b.threads + 1) * a.cpus.size();
 			});
@@ -107,7 +105,7 @@ namespace numa {
 #ifdef __linux__
 		if (!node.cpus.empty()) {
 			std::vector<cpu_set_t> mask(1 + node.cpus.back() / CPU_SETSIZE);
-			size_t bytes = mask.size() * sizeof(cpu_set_t);
+			int bytes = mask.size() * sizeof(cpu_set_t);
 			CPU_ZERO_S(bytes, mask.data());
 			for (int cpu : node.cpus)
 				CPU_SET_S(cpu, bytes, mask.data());

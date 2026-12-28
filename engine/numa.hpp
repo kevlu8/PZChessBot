@@ -27,11 +27,11 @@ namespace numa {
 	struct Node {
 		int id;
 		std::vector<int> cpus;
-		size_t threads = 0;
+		int threads = 0;
 
 		bool operator==(const Node &) const = default;
 	};
 
-	std::vector<Node> plan(size_t threads, Policy policy);
+	std::vector<Node> plan(int threads, Policy policy);
 	bool bind(const Node &node);
 }
