@@ -233,7 +233,7 @@ void AccumulatorManager::refresh_threats(Position &pos, int index, bool perspect
 
 // tile apply updates
 template<typename T>
-void apply_updates(const Accumulator &prev, Accumulator &acc, const T *const *adds, int nadds, const T *const *removes, int nremoves) {
+void apply_updates(Accumulator &acc, const Accumulator &prev, const T *const *adds, int nadds, const T *const *removes, int nremoves) {
 	auto load = [](const T *weights) {
 		if constexpr (sizeof(T) == 1)
 			return simd::load_i8_i16(weights);
@@ -283,7 +283,7 @@ void AccumulatorManager::refresh_finny(Position &pos, int index, bool perspectiv
 		prev_piece = piece;
 	}
 
-	apply_updates(cached, acc, adds, nadds, removes, nremoves);
+	apply_updates(acc, cached, adds, nadds, removes, nremoves);
 	cached = acc;
 	accs[index].correct[perspective] = true;
 }
@@ -350,9 +350,9 @@ void AccumulatorManager::apply_lazy(Position &pos) {
 					Accumulator &acc = perspective == WHITE ? accs[i].w_threats : accs[i].b_threats;
 					const Accumulator &prev = perspective == WHITE ? accs[i-1].w_threats : accs[i-1].b_threats;
 					if (perspective == WHITE)
-						apply_updates(prev, acc, tu.w_adds, tu.widxa, tu.w_removes, tu.widxr);
+						apply_updates(acc, prev, tu.w_adds, tu.widxa, tu.w_removes, tu.widxr);
 					else
-						apply_updates(prev, acc, tu.b_adds, tu.bidxa, tu.b_removes, tu.bidxr);
+						apply_updates(acc, prev, tu.b_adds, tu.bidxa, tu.b_removes, tu.bidxr);
 					accs[i].threats_correct[perspective] = true;
 				}
 			}

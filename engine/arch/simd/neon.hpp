@@ -119,8 +119,8 @@ namespace simd {
 		return vst1q_f32(p, v);
 	}
 
-	ivec pack_i16_u8(ivec a, ivec b) {
-		return (ivec)vcombine_u8(vqmovun_s16(a), vqmovun_s16(b));
+	void store_i16_u8(uint8_t *p, ivec a, ivec b) {
+		vst1q_u8(p, vcombine_u8(vqmovun_s16(a), vqmovun_s16(b)));
 	}
 
 	float reduce_add_ps(fvec v) {

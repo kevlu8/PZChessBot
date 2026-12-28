@@ -110,8 +110,9 @@ namespace simd {
 		_mm256_storeu_ps(p, v);
 	}
 
-	ivec pack_i16_u8(ivec a, ivec b) {
-		return _mm256_permute4x64_epi64(_mm256_packus_epi16(a, b), _MM_SHUFFLE(3, 1, 2, 0));
+	void store_i16_u8(uint8_t *p, ivec a, ivec b) {
+		ivec packed = _mm256_permute4x64_epi64(_mm256_packus_epi16(a, b), _MM_SHUFFLE(3, 1, 2, 0));
+		store_ivec((ivec *)p, packed);
 	}
 
 	float reduce_add_ps(fvec v) {

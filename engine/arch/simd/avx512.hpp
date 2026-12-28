@@ -114,9 +114,10 @@ namespace simd {
 		_mm512_storeu_ps(p, v);
 	}
 
-	ivec pack_i16_u8(ivec a, ivec b) {
+	void store_i16_u8(uint8_t *p, ivec a, ivec b) {
 		ivec order = _mm512_setr_epi64(0, 2, 4, 6, 1, 3, 5, 7);
-		return _mm512_permutexvar_epi64(order, _mm512_packus_epi16(a, b));
+		ivec packed = _mm512_permutexvar_epi64(order, _mm512_packus_epi16(a, b));
+		store_ivec((ivec *)p, packed);
 	}
 
 	float reduce_add_ps(fvec v) {

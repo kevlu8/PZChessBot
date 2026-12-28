@@ -95,7 +95,7 @@ namespace simd {
 
 	void store_f32(float *p, fvec v);
 
-	ivec pack_i16_u8(ivec a, ivec b);
+	void store_i16_u8(uint8_t *p, ivec a, ivec b);
 	float reduce_add_ps(fvec v);
 	int32_t reduce_add_epi32(ivec v);
 };
