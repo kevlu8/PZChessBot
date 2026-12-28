@@ -225,7 +225,7 @@ bool is_valid_score(Value score) {
  * - Late move reduction (instead of reducing depth, we reduce the search window) (not a known technique, maybe worth trying?)
  */
 Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value beta, int side, int ply, bool pv = false) {
-	nodes[ti.id]++;
+	auto cur_nodes = ++nodes[ti.id];
 
 	if (pv)
 		ti.pvlen[ply] = 0;
@@ -234,7 +234,6 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 		return 0;
 
 	if (ti.is_main) {
-		auto cur_nodes = nodes[ti.id].get();
 		if (!(cur_nodes & 1023)) {
 			// The time check is relatively expensive and thus only performed every 1024 nodes
 			auto time = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
@@ -368,8 +367,7 @@ Value quiesce(Position &pos, ThreadInfo &ti, SSEntry *ss, Value alpha, Value bet
 		ss->corr_hist = &ti.thread_corrhist.corrhist_cont[pos.side][pos.mailbox[move.src()] & 7][move.dst()];
 
 		Position pos_after = pos;
-		pos_after.make_move(move);
-		arch::prefetch(&ttable.TT[pos_after.zobrist & (ttable.TT_SIZE - 1)]);
+		pos_after.make_move(move, &ttable);
 
 		rp.push_hash(pos_after.zobrist_without_ep());
 		ti.am.make_move(pos, move, pos_after);
@@ -440,13 +438,12 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		ti.seldepth = std::max(ti.seldepth, ply);
 	}
 
-	nodes[ti.id]++;
+	auto cur_nodes = ++nodes[ti.id];
 
 	if (stop_search)
 		return 0;
 
 	if (ti.is_main) {
-		auto cur_nodes = nodes[ti.id].get();
 		if (!(cur_nodes & 1023)) {
 			// The time check is relatively expensive and thus only performed every 1024 nodes
 			auto time = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
@@ -730,8 +727,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 			ss->corr_hist = &ti.thread_corrhist.corrhist_cont[pos.side][pos.mailbox[pc_move.src()] & 7][pc_move.dst()];
 
 			Position pos_after = pos;
-			pos_after.make_move(pc_move);
-			arch::prefetch(&ttable.TT[pos_after.zobrist & (ttable.TT_SIZE - 1)]);
+			pos_after.make_move(pc_move, &ttable);
 
 			rp.push_hash(pos_after.zobrist_without_ep());
 			ti.am.make_move(pos, pc_move, pos_after);
@@ -784,9 +780,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 	Move move = NullMove;
 	int i = 0;
 
-	uint64_t prev_nodes = 0;
-	if (root)
-		prev_nodes = nodes[ti.id].get();
+	uint64_t prev_nodes = cur_nodes;
 
 	(ss + 1)->cutoffcnt = 0;
 
@@ -930,8 +924,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		ss->corr_hist = &ti.thread_corrhist.corrhist_cont[pos.side][pos.mailbox[move.src()] & 7][move.dst()];
 
 		Position pos_after = pos;
-		pos_after.make_move(move);
-		arch::prefetch(&ttable.TT[pos_after.zobrist & (ttable.TT_SIZE - 1)]);
+		pos_after.make_move(move, &ttable);
 
 		rp.push_hash(pos_after.zobrist_without_ep());
 		ti.am.make_move(pos, move, pos_after);
@@ -1034,7 +1027,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 			return 0;
 
 		if (root) {
-			auto cur_nodes = nodes[ti.id].get();
+			cur_nodes = nodes[ti.id].get();
 			nodecnt[move.src()][move.dst()].fetch_add(cur_nodes - prev_nodes, std::memory_order_relaxed);
 			prev_nodes = cur_nodes;
 		}

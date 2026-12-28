@@ -63,6 +63,10 @@ namespace simd {
 		_mm256_storeu_si256(p, v);
 	}
 
+	ivec min_i16(ivec a, ivec b) {
+		return _mm256_min_epi16(a, b);
+	}
+
 	ivec clamp_i16(ivec x, ivec lo, ivec hi) {
 		x = _mm256_max_epi16(x, lo);
 		x = _mm256_min_epi16(x, hi);
@@ -106,11 +110,9 @@ namespace simd {
 		_mm256_storeu_ps(p, v);
 	}
 
-	void store_u16_u8(uint8_t *p, ivec v) {
-		__m256i res = _mm256_packus_epi16(v, v);
-		res = _mm256_permute4x64_epi64(res, _MM_PERM_DCCA);
-
-		_mm_storeu_si128((__m128i *)p, _mm256_castsi256_si128(res));
+	void store_i16_u8(uint8_t *p, ivec a, ivec b) {
+		ivec packed = _mm256_permute4x64_epi64(_mm256_packus_epi16(a, b), _MM_SHUFFLE(3, 1, 2, 0));
+		store_ivec((ivec *)p, packed);
 	}
 
 	float reduce_add_ps(fvec v) {

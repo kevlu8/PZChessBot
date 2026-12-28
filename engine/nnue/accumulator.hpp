@@ -40,36 +40,28 @@ struct AccumulatorManager {
 	struct PSQTUpdate {
 		int w_deltas[4], b_deltas[4];
 		int deltas = 0;
-
-		PSQTUpdate() : deltas(0) {}
-		PSQTUpdate(int w1, int b1, int w2, int b2) { w_deltas[0] = w1; b_deltas[0] = b1; w_deltas[1] = w2; b_deltas[1] = b2; deltas = 2; }
-		PSQTUpdate(int w1, int b1, int w2, int b2, int w3, int b3) { w_deltas[0] = w1; b_deltas[0] = b1; w_deltas[1] = w2; b_deltas[1] = b2; w_deltas[2] = w3; b_deltas[2] = b3; deltas = 3; }
-		PSQTUpdate(int w1, int b1, int w2, int b2, int w3, int b3, int w4, int b4) { w_deltas[0] = w1; b_deltas[0] = b1; w_deltas[1] = w2; b_deltas[1] = b2; w_deltas[2] = w3; b_deltas[2] = b3; w_deltas[3] = w4; b_deltas[3] = b4; deltas = 4; }
 	};
 
 	struct ThreatUpdate {
-		int w_adds[MAX_THREATS], w_removes[MAX_THREATS], b_adds[MAX_THREATS], b_removes[MAX_THREATS];
+		const int8_t *w_adds[MAX_THREATS], *w_removes[MAX_THREATS];
+		const int8_t *b_adds[MAX_THREATS], *b_removes[MAX_THREATS];
 		int widxa = 0, widxr = 0, bidxa = 0, bidxr = 0;
 		const Position *before = nullptr, *after = nullptr;
 		Bitboard changed = 0;
 		bool computed = false;
 
-		ThreatUpdate() : widxa(0), widxr(0), bidxa(0), bidxr(0) {}
 		void clear() {
 			widxa = widxr = bidxa = bidxr = 0;
 		}
 
-		void add_white(int index) {
-			w_adds[widxa++] = index;
+		void add(const Network &net, int w, int b) {
+			if (w >= 0) w_adds[widxa++] = net.threat_weights[w];
+			if (b >= 0) b_adds[bidxa++] = net.threat_weights[b];
 		}
-		void add_black(int index) {
-			b_adds[bidxa++] = index;
-		}
-		void remove_white(int index) {
-			w_removes[widxr++] = index;
-		}
-		void remove_black(int index) {
-			b_removes[bidxr++] = index;
+
+		void remove(const Network &net, int w, int b) {
+			if (w >= 0) w_removes[widxr++] = net.threat_weights[w];
+			if (b >= 0) b_removes[bidxr++] = net.threat_weights[b];
 		}
 	};
 
@@ -97,7 +89,7 @@ struct AccumulatorManager {
 	AccumulatorPair accs[MAX_PLY + 5];
 	int idx = 0;
 	PSQTUpdate psqtupdates[MAX_PLY + 5]; // Stores the changed indices for each move - updates[i] stores the changes from accs[i-1] to accs[i]
-	ThreatUpdate threatupdates[MAX_PLY + 5]; // Stores the changed threat indices for each move - updates[i] stores the changes from accs[i-1] to accs[i]
+	ThreatUpdate threatupdates[MAX_PLY + 5]; // Stores the changed threat weight rows for each move
 	Cache finny;
 
 	AccumulatorManager(const AccumulatorManager &) = delete;
@@ -140,8 +132,6 @@ struct AccumulatorManager {
 	 * prevent popping past the beginning.
 	 */
 	void pop_move() {
-		accs[idx].correct[WHITE] = accs[idx].correct[BLACK] = false;
-		accs[idx].threats_correct[WHITE] = accs[idx].threats_correct[BLACK] = false;
 		idx--;
 	}
 };

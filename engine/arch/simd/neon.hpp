@@ -63,6 +63,10 @@ namespace simd {
 		vst1q_s16((int16_t *)p, v);
 	}
 
+	ivec min_i16(ivec a, ivec b) {
+		return vminq_s16(a, b);
+	}
+
 	ivec clamp_i16(ivec x, ivec lo, ivec hi) {
 		x = vmaxq_s16(x, lo);
 		x = vminq_s16(x, hi);
@@ -115,8 +119,8 @@ namespace simd {
 		return vst1q_f32(p, v);
 	}
 
-	void store_u16_u8(uint8_t *p, ivec v) {
-		vst1_u8(p, vqmovn_u16((uint16x8_t)v));
+	void store_i16_u8(uint8_t *p, ivec a, ivec b) {
+		vst1q_u8(p, vcombine_u8(vqmovun_s16(a), vqmovun_s16(b)));
 	}
 
 	float reduce_add_ps(fvec v) {

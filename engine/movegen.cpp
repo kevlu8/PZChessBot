@@ -892,20 +892,8 @@ void Position::update_control() {
 		checkers[WHITE] |= pawn_attacks(w_king_sq, WHITE) & black;
 	}
 
-	// Kings
-	pieces = piece_boards[KING];
-	white = pieces & piece_boards[OCC(WHITE)];
-	black = pieces & piece_boards[OCC(BLACK)];
-	{
-		Bitboard control = white | ((white & ~FileHBits) << 1) | ((white & ~FileABits) >> 1);
-		control |= (control << 8) | (control >> 8);
-		side_control[WHITE] |= control;
-	}
-	{
-		Bitboard control = black | ((black & ~FileHBits) << 1) | ((black & ~FileABits) >> 1);
-		control |= (control << 8) | (control >> 8);
-		side_control[BLACK] |= control;
-	}
+	side_control[WHITE] |= king_attacks(w_king_sq) | w_king;
+	side_control[BLACK] |= king_attacks(b_king_sq) | b_king;
 }
 
 bool Position::control(int sq, bool side) const {

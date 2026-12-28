@@ -87,29 +87,34 @@ int32_t nnue_eval(const Network &net, const Accumulator &stm, const Accumulator 
 	alignas(64) float l3[L3_SIZE];
 
 	// Pairwise mul
-	for (int i = 0; i < L1_SIZE / 2; i += SHORTS_PER_VEC) {
-		ivec stm_val1 = simd::load_ivec((ivec *)&stm.val[i]);
-		ivec stm_val2 = simd::load_ivec((ivec *)&stm.val[i + L1_SIZE / 2]);
-		ivec ntm_val1 = simd::load_ivec((ivec *)&ntm.val[i]);
-		ivec ntm_val2 = simd::load_ivec((ivec *)&ntm.val[i + L1_SIZE / 2]);
+	for (int i = 0; i < L1_SIZE / 2; i += BYTES_PER_VEC) {
+		ivec stm_pair[2], ntm_pair[2];
+		for (int j = 0; j < 2; j++) {
+			int offset = i + j * SHORTS_PER_VEC;
+			ivec stm_val1 = simd::load_ivec((const ivec *)&stm.val[offset]);
+			ivec stm_val2 = simd::load_ivec((const ivec *)&stm.val[offset + L1_SIZE / 2]);
+			ivec ntm_val1 = simd::load_ivec((const ivec *)&ntm.val[offset]);
+			ivec ntm_val2 = simd::load_ivec((const ivec *)&ntm.val[offset + L1_SIZE / 2]);
 
-		// Combine PSQT and threats before clipping
-		stm_val1 = simd::add_i16(stm_val1, simd::load_ivec((ivec *)&stm_threats.val[i]));
-		stm_val2 = simd::add_i16(stm_val2, simd::load_ivec((ivec *)&stm_threats.val[i + L1_SIZE / 2]));
-		ntm_val1 = simd::add_i16(ntm_val1, simd::load_ivec((ivec *)&ntm_threats.val[i]));
-		ntm_val2 = simd::add_i16(ntm_val2, simd::load_ivec((ivec *)&ntm_threats.val[i + L1_SIZE / 2]));
+			// Combine PSQT and threats before clipping
+			stm_val1 = simd::add_i16(stm_val1, simd::load_ivec((const ivec *)&stm_threats.val[offset]));
+			stm_val2 = simd::add_i16(stm_val2, simd::load_ivec((const ivec *)&stm_threats.val[offset + L1_SIZE / 2]));
+			ntm_val1 = simd::add_i16(ntm_val1, simd::load_ivec((const ivec *)&ntm_threats.val[offset]));
+			ntm_val2 = simd::add_i16(ntm_val2, simd::load_ivec((const ivec *)&ntm_threats.val[offset + L1_SIZE / 2]));
 
-		stm_val1 = simd::clamp_i16(stm_val1, zero, clip);
-		stm_val2 = simd::clamp_i16(stm_val2, zero, clip);
+			// Packing clamps negative products to zero, so only the first factor needs a lower bound
+			stm_val1 = simd::clamp_i16(stm_val1, zero, clip);
+			stm_val2 = simd::min_i16(stm_val2, clip);
 
-		ntm_val1 = simd::clamp_i16(ntm_val1, zero, clip);
-		ntm_val2 = simd::clamp_i16(ntm_val2, zero, clip);
+			ntm_val1 = simd::clamp_i16(ntm_val1, zero, clip);
+			ntm_val2 = simd::min_i16(ntm_val2, clip);
 
-		ivec stm_pair = simd::shift_mulhi(stm_val1, stm_val2);
-		ivec ntm_pair = simd::shift_mulhi(ntm_val1, ntm_val2);
+			stm_pair[j] = simd::shift_mulhi(stm_val1, stm_val2);
+			ntm_pair[j] = simd::shift_mulhi(ntm_val1, ntm_val2);
+		}
 
-		simd::store_u16_u8(&l1[i], stm_pair);
-		simd::store_u16_u8(&l1[i + L1_SIZE / 2], ntm_pair);
+		simd::store_i16_u8(&l1[i], stm_pair[0], stm_pair[1]);
+		simd::store_i16_u8(&l1[i + L1_SIZE / 2], ntm_pair[0], ntm_pair[1]);
 	}
 
 	for (int i = 0; i < L2_SIZE; i += L1_UNROLL) {

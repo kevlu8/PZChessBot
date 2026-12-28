@@ -40,8 +40,10 @@ extern bool do_datagen;
 struct alignas(64) NodeCounter {
 	std::atomic<uint64_t> val = 0;
 
-	void operator++(int) {
-		val.fetch_add(1, std::memory_order_relaxed);
+	uint64_t operator++() {
+		uint64_t count = get() + 1;
+		val.store(count, std::memory_order_relaxed);
+		return count;
 	}
 
 	void operator=(uint64_t new_val) {

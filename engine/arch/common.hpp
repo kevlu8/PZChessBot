@@ -45,7 +45,7 @@ namespace arch {
 		return x ^ (x - 1);
 	}
 
-	void prefetch(void *p) {
+	void prefetch(const void *p) {
 		__builtin_prefetch(p);
 	}
 }
