@@ -267,10 +267,18 @@ void AccumulatorManager::refresh_finny(Position &pos, int index, bool perspectiv
 
 	const int16_t *adds[64], *removes[64];
 	int nadds = 0, nremoves = 0;
-	for (int i = 0; i < 64; i++) {
+	Bitboard *boards = finny.piece_boards[bucket][perspective];
+	Bitboard changed = 0;
+	for (int i = 0; i < 8; i++) {
+		changed |= boards[i] ^ pos.piece_boards[i];
+		boards[i] = pos.piece_boards[i];
+	}
+
+	while (changed) {
+		int i = arch::tzcnt(changed);
+		changed = arch::blsr(changed);
 		Piece piece = pos.mailbox[i];
 		Piece &prev_piece = finny.mailboxes[bucket][perspective][i];
-		if (piece == prev_piece) continue;
 
 		if (piece != NO_PIECE) {
 			int p_index = calculate_index((Square)i, PieceType(piece & 7), piece >> 3, perspective, bucket);
