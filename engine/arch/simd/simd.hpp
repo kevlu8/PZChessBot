@@ -32,6 +32,7 @@ using fvec = float32x4_t;
 #define L1_UNROLL 4
 #define L2_UNROLL 4
 #define L3_UNROLL 4
+#define L4_UNROLL 4
 
 #elif defined(TARGET_X86_AVX512)
 
@@ -44,6 +45,7 @@ using fvec = __m512;
 #define L1_UNROLL 4
 #define L2_UNROLL 2
 #define L3_UNROLL 1
+#define L4_UNROLL 1
 
 #elif defined(TARGET_X86_AVX2)
 
@@ -56,6 +58,7 @@ using fvec = __m256;
 #define L1_UNROLL 4
 #define L2_UNROLL 4
 #define L3_UNROLL 2
+#define L4_UNROLL 2
 
 #else
 #error Unsupported architecture

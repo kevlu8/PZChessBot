@@ -54,6 +54,18 @@ void Network::load() {
 	memcpy(l2_biases, ptr, sizeof(l2_biases));
 	ptr += sizeof(l2_biases);
 
+	for (int i = 0; i < NBUCKETS; i++) {
+		for (int j = 0; j < L4_SIZE; j++) {
+			for (int k = 0; k < L3_SIZE; k++) {
+				memcpy(&l3_weights[i][k][j], ptr, 4);
+				ptr += 4;
+			}
+		}
+	}
+
+	memcpy(l3_biases, ptr, sizeof(l3_biases));
+	ptr += sizeof(l3_biases);
+
 	memcpy(output_weights, ptr, sizeof(output_weights));
 	ptr += sizeof(output_weights);
 
@@ -85,6 +97,7 @@ int32_t nnue_eval(const Network &net, const Accumulator &stm, const Accumulator 
 	alignas(64) int32_t l2i[L2_SIZE];
 	alignas(64) float l2[L2_SIZE * 2];
 	alignas(64) float l3[L3_SIZE];
+	alignas(64) float l4[L4_SIZE];
 
 	// Pairwise mul
 	for (int i = 0; i < L1_SIZE / 2; i += BYTES_PER_VEC) {
@@ -169,26 +182,46 @@ int32_t nnue_eval(const Network &net, const Accumulator &stm, const Accumulator 
 			}
 		}
 
-		for (int j = 0; j < L2_UNROLL; j++)
-			simd::store_f32(&l3[i + j * FLOATS_PER_VEC], sums[j]);
+		for (int j = 0; j < L2_UNROLL; j++) {
+			fvec val = simd::clamp_f32(sums[j], f_zero, f_clip);
+			simd::store_f32(&l3[i + j * FLOATS_PER_VEC], simd::mul_f32(val, val)); // CSReLU
+		}
 	}
 
-	fvec sums[L3_UNROLL];
-	for (int i = 0; i < L3_UNROLL; i++)
+	for (int i = 0; i < L4_SIZE; i += FLOATS_PER_VEC * L4_UNROLL) {
+		fvec sums[L4_UNROLL];
+		for (int j = 0; j < L4_UNROLL; j++)
+			sums[j] = simd::load_fvec(&net.l3_biases[nbucket][i + j * FLOATS_PER_VEC]);
+
+		for (int j = 0; j < L3_SIZE; j++) {
+			fvec val = simd::broadcast_f32(l3[j]);
+
+			for (int k = 0; k < L4_UNROLL; k++) {
+				fvec weight = simd::load_fvec(&net.l3_weights[nbucket][j][i + k * FLOATS_PER_VEC]);
+				sums[k] = simd::fma_f32(val, weight, sums[k]);
+			}
+		}
+
+		for (int j = 0; j < L4_UNROLL; j++)
+			simd::store_f32(&l4[i + j * FLOATS_PER_VEC], sums[j]);
+	}
+
+	fvec sums[L4_UNROLL];
+	for (int i = 0; i < L4_UNROLL; i++)
 		sums[i] = f_zero;
 
-	for (int i = 0; i < L3_SIZE; i += FLOATS_PER_VEC) {
-		fvec val = simd::load_fvec(&l3[i]);
+	for (int i = 0; i < L4_SIZE; i += FLOATS_PER_VEC) {
+		fvec val = simd::load_fvec(&l4[i]);
 
 		val = simd::clamp_f32(val, f_zero, f_clip);
 
 		fvec weight = simd::load_fvec(&net.output_weights[nbucket][i]);
 
-		int idx = i / FLOATS_PER_VEC % L3_UNROLL;
+		int idx = i / FLOATS_PER_VEC % L4_UNROLL;
 		sums[idx] = simd::fma_f32(simd::mul_f32(val, val), weight, sums[idx]);
 	}
 
-	int num = L3_UNROLL;
+	int num = L4_UNROLL;
 	while (num > 1) {
 		num /= 2;
 		for (int i = 0; i < num; i++)

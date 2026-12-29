@@ -24,9 +24,10 @@
 #define NINPUTS 16
 #define NTHREATS 59808
 #define NPP 4560
-#define L1_SIZE 1024
+#define L1_SIZE 768
 #define L2_SIZE 16
 #define L3_SIZE 32
+#define L4_SIZE 32
 #define NBUCKETS 8
 #define SCALE 400
 #define QA 255
@@ -58,7 +59,10 @@ struct alignas(64) Network {
 	float l2_weights[NBUCKETS][L2_SIZE * 2][L3_SIZE];
 	float l2_biases[NBUCKETS][L3_SIZE];
 
-	float output_weights[NBUCKETS][L3_SIZE];
+	float l3_weights[NBUCKETS][L3_SIZE][L4_SIZE];
+	float l3_biases[NBUCKETS][L4_SIZE];
+
+	float output_weights[NBUCKETS][L4_SIZE];
 	float output_biases[NBUCKETS];
 
 	void load();
