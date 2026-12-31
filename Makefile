@@ -1,11 +1,11 @@
 # Project settings
-EXE				?= pzchessbot
-EVALFILE		?= nnue.bin
+EXE             ?= pzchessbot
+EVALFILE        ?= nnue.bin
 
-GIT_SHORT_HASH	:= $(shell git rev-parse --short HEAD)
-GIT_DATE		:= $(shell git log -1 --format=%cd --date=format:"%Y%m%d")
+GIT_SHORT_HASH  := $(shell git rev-parse --short HEAD)
+GIT_DATE        := $(shell git log -1 --format=%cd --date=format:"%Y%m%d")
 
-VERSION			:= v$(GIT_DATE)-$(GIT_SHORT_HASH)-dev
+VERSION         ?= v$(GIT_DATE)-$(GIT_SHORT_HASH)-dev
 
 # Compilers
 CXX	?= g++
@@ -14,7 +14,7 @@ CXX	?= g++
 BASEFLAGS   := -std=c++20 -DNNUE_PATH=\"$(EVALFILE)\" -DVERSION=\"$(VERSION)\"
 OPTFLAGS    := -O3 -flto=auto
 DEBUGFLAGS  := -g -march=x86-64-v3 -fsanitize=address,undefined
-LDFLAGS		:= 
+LDFLAGS     :=
 
 ifeq ($(OS),Windows_NT)
 	LDFLAGS += -Wl,--stack,8388608
@@ -28,30 +28,13 @@ endif
 
 # Sources & objects
 SRCS	:= $(shell find engine -name "*.cpp") Pyrrhic/tbprobe.cpp
-HDRS	:= $(shell find engine -name "*.hpp") Pyrrhic/tbprobe.h
 OBJS	:= $(SRCS:.cpp=.o)
 DEPS	:= $(OBJS:.o=.d)
 
-.PHONY: all no-pext v3 v4 vnni arm native debug clean pgo pgo-compile
+.PHONY: all native debug clean pgo pgo-compile
 
 # Default: native build
 all: pgo
-
-no-pext: CXXFLAGS += $(BASEFLAGS) $(OPTFLAGS) -march=znver2
-no-pext: $(EXE)
-
-v3: CXXFLAGS += $(BASEFLAGS) $(OPTFLAGS) -march=x86-64-v3
-v3: $(EXE)
-
-v4: CXXFLAGS += $(BASEFLAGS) $(OPTFLAGS) -march=x86-64-v4
-v4: $(EXE)
-
-vnni: CXXFLAGS += $(BASEFLAGS) $(OPTFLAGS) -march=icelake-server
-vnni: $(EXE)
-
-arm: CXX := aarch64-linux-gnu-g++
-arm: CXXFLAGS += $(BASEFLAGS) $(OPTFLAGS) -static
-arm: $(EXE)
 
 native: CXXFLAGS += $(BASEFLAGS) $(OPTFLAGS) -march=native
 native: $(EXE)
