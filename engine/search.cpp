@@ -159,7 +159,7 @@ Value tt_to_score(Value score, int ply) {
  * Get the history score bonus for a given depth
  */
 Value hist_bonus(int depth, int quad, int lin, int const_val) {
-	return std::min(1896, quad * depth * depth / 32 + lin * depth - const_val);
+	return std::clamp(quad * depth * depth / 32 + lin * depth - const_val, 0, 1896);
 }
 
 /**
