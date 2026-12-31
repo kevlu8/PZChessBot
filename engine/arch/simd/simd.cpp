@@ -18,7 +18,9 @@
 
 #include "simd.hpp"
 
-#if defined(TARGET_ARM_NEON)
+#if defined(TARGET_ARM_DOTPROD)
+    #include "dotprod.hpp"
+#elif defined(TARGET_ARM_NEON)
     #include "neon.hpp"
 #elif defined(TARGET_X86_AVX512)
     #include "avx512.hpp"

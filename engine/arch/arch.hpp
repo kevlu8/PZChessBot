@@ -21,7 +21,9 @@
 #include <cstdint>
 
 // Define constants for each target
-#if defined(__ARM_NEON)
+#if defined(__ARM_FEATURE_DOTPROD) || defined(__ARM_FEATURE_MATMUL_INT8)
+#define TARGET_ARM_DOTPROD
+#elif defined(__ARM_NEON)
 #define TARGET_ARM_NEON
 #elif defined(__AVX512BW__)
 #define TARGET_X86_AVX512

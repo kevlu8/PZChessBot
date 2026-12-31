@@ -21,7 +21,7 @@
 #include "../arch.hpp"
 
 // Define constants for each target
-#if defined(TARGET_ARM_NEON)
+#if defined(TARGET_ARM_NEON) || defined(TARGET_ARM_DOTPROD)
 
 #include <arm_neon.h>
 
