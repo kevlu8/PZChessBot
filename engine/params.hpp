@@ -88,8 +88,10 @@ TUNE(history_margin, 3236, 1000, 4000, 256);
 TUNE(see_quad, 15, 0, 40, 4);
 TUNE(see_lin, 62, 20, 80, 6);
 TUNE(see_hist, 67, 32, 128, 6);
-TUNE(lmr_base, -9, -1024, 1024, 160);
-TUNE(lmr_capt, 65, 0, 128, 16);
+TUNE(lmr_a, 1106, 100, 2000, 128);
+TUNE(lmr_b, 414, 100, 2000, 128);
+TUNE(lmr_a_capt, 553, 100, 2000, 128);
+TUNE(lmr_b_capt, 828, 100, 2000, 128);
 TUNE(lmr_pv, 1325, 512, 2048, 128);
 TUNE(lmr_cutnode, 2128, 0, 3072, 256);
 TUNE(lmr_cutnode_nott, 1016, 0, 2048, 128);
@@ -120,9 +122,6 @@ TUNE(corr_cont2, 169, 64, 256, 16);
 TUNE(corr_threat, 86, 64, 256, 8);
 TUNE(probcut_see, 58, 0, 200, 10);
 TUNE(badnoisy_div, 56, 10, 100, 8);
-
-TUNE(lmr_a, 108, 20, 200, 10);
-TUNE(lmr_b, 247, 100, 400, 20);
 
 TUNE(tm_hard_rem, 27, 10, 40, 3);
 TUNE(tm_hard_inc, 93, 60, 100, 5);
