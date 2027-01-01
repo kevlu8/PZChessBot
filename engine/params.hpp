@@ -64,6 +64,9 @@ void handle_set(std::string optionname, std::string optionvalue);
 // Tunables go below
 TUNE(qs_see, -16, -100, 100, 10);
 TUNE(qsfp_margin, 297, 100, 500, 25);
+TUNE(eval_hist_mul, 6, 1, 20, 1);
+TUNE(eval_hist_min, -64, -256, 0, 16);
+TUNE(eval_hist_max, 256, 0, 512, 16);
 TUNE(hindsight_ext_rate, -10, -100, 100, 10);
 TUNE(hindsight_red_rate, 100, 0, 200, 20);
 TUNE(rfp_threshold, 62, 20, 110, 10);
