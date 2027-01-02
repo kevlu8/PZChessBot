@@ -75,17 +75,21 @@ void History::update_pawnhist(Position &pos, Move move, Value bonus) {
 
 void History::update_conthist(Position &pos, Move move, int ply, SSEntry *line, Value bonus) {
 	int cbonus = std::clamp(bonus, (Value)(-MAX_HISTORY), MAX_HISTORY);
-	int conthist = get_conthist(pos, move, ply, line);
+
+	auto update_entry = [=](Value &entry) {
+		entry += cbonus - entry * abs(cbonus) / MAX_HISTORY;
+	};
+
 	if ((line - 1)->cont_hist)
-		(line - 1)->cont_hist->hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()] += cbonus - conthist * abs(bonus) / MAX_HISTORY;
+		update_entry((line - 1)->cont_hist->hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()]);
 	if ((line - 2)->cont_hist)
-		(line - 2)->cont_hist->hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()] += cbonus - conthist * abs(bonus) / MAX_HISTORY;
+		update_entry((line - 2)->cont_hist->hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()]);
 	if ((line - 3)->cont_hist)
-		(line - 3)->cont_hist->hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()] += cbonus - conthist * abs(bonus) / MAX_HISTORY;
+		update_entry((line - 3)->cont_hist->hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()]);
 	if ((line - 4)->cont_hist)
-		(line - 4)->cont_hist->hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()] += cbonus - conthist * abs(bonus) / MAX_HISTORY;
+		update_entry((line - 4)->cont_hist->hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()]);
 	if ((line - 6)->cont_hist)
-		(line - 6)->cont_hist->hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()] += cbonus - conthist * abs(bonus) / MAX_HISTORY;
+		update_entry((line - 6)->cont_hist->hist[pos.side][pos.mailbox[move.src()] & 7][move.dst()]);
 }
 
 void History::update_capthist(Position &pos, Move move, Value bonus) {
