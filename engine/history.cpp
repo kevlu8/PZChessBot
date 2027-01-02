@@ -106,9 +106,9 @@ void Corrhist::update_corrhist(Position &pos, SSEntry *line, int ply, int bonus)
 	update_entry(corrhist_maj[pos.side][pos.major_hash() % CORRHIST_SZ]);
 	update_entry(corrhist_min[pos.side][pos.minor_hash() % CORRHIST_SZ]);
 	if (ply >= 2)
-		update_entry((line - 1)->corr_hist->hist[pos.side][(line - 2)->piece][(line - 2)->move.dst()]);
+		update_entry((line - 2)->corr_hist->hist[pos.side][(line - 1)->piece][(line - 1)->move.dst()]);
 	if (ply >= 3)
-		update_entry((line - 1)->corr_hist->hist[pos.side][(line - 3)->piece][(line - 3)->move.dst()]);
+		update_entry((line - 3)->corr_hist->hist[pos.side][(line - 1)->piece][(line - 1)->move.dst()]);
 	update_entry(corrhist_threat[pos.side][(pos.side_control[pos.side]) % THREAT_PRIME_MOD]);
 }
 
@@ -123,9 +123,9 @@ void Corrhist::apply_correction(Position &pos, SSEntry *line, int ply, Value &ev
 	corr += corr_maj() * corrhist_maj[pos.side][pos.major_hash() % CORRHIST_SZ];
 	corr += corr_min() * corrhist_min[pos.side][pos.minor_hash() % CORRHIST_SZ];
 	if (ply >= 2)
-		corr += corr_cont() * (line - 1)->corr_hist->hist[pos.side][(line - 2)->piece][(line - 2)->move.dst()];
+		corr += corr_cont() * (line - 2)->corr_hist->hist[pos.side][(line - 1)->piece][(line - 1)->move.dst()];
 	if (ply >= 3)
-		corr += corr_cont2() * (line - 1)->corr_hist->hist[pos.side][(line - 3)->piece][(line - 3)->move.dst()];
+		corr += corr_cont2() * (line - 3)->corr_hist->hist[pos.side][(line - 1)->piece][(line - 1)->move.dst()];
 	corr += corr_threat() * corrhist_threat[pos.side][(pos.side_control[pos.side]) % THREAT_PRIME_MOD];
 
 	eval += corr / 2048;
