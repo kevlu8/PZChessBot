@@ -73,9 +73,9 @@ struct History {
 
 	/**
 	 * Capture history is a heuristic similar to the history heuristic, but it's used for
-	 * captures. It basically replaces LVA.
+	 * captures and promotions. It basically replaces LVA.
 	 */
-	Value capthist[2][6][6][64]; // [piece][captured][dst]
+	Value capthist[2][6 + 4][7][64]; // [side][piece or promotion][captured or NO_PIECETYPE][dst]
 
 	History() {
 		memset(history, 0, sizeof(history));
@@ -86,7 +86,7 @@ struct History {
 
 	int get_conthist(Position &pos, Move move, int ply, SSEntry *line);
 	int get_history(Position &pos, Move move, int ply, SSEntry *line);
-	int get_capthist(Position &pos, Move move);
+	Value &get_capthist(Position &pos, Move move);
 
 	void update_history(Position &pos, Move move, int ply, SSEntry *line, Value bonus);
 	void update_mainhist(Position &pos, Move move, Value bonus);

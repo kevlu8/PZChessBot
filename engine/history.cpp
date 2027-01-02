@@ -41,9 +41,9 @@ int History::get_history(Position &pos, Move move, int ply, SSEntry *line) {
 	return score;
 }
 
-int History::get_capthist(Position &pos, Move move) {
-	int score = capthist[pos.side][pos.mailbox[move.src()] & 7][pos.mailbox[move.dst()] & 7][move.dst()];
-	return score;
+Value &History::get_capthist(Position &pos, Move move) {
+	int piece = move.type() == PROMOTION ? 6 + move.promotion() : pos.mailbox[move.src()] & 7;
+	return capthist[pos.side][piece][pos.mailbox[move.dst()] & 7][move.dst()];
 }
 
 // History gravity formula
@@ -90,7 +90,8 @@ void History::update_conthist(Position &pos, Move move, int ply, SSEntry *line, 
 
 void History::update_capthist(Position &pos, Move move, Value bonus) {
 	int cbonus = std::clamp(bonus, (Value)(-MAX_HISTORY), MAX_HISTORY);
-	capthist[pos.side][pos.mailbox[move.src()] & 7][pos.mailbox[move.dst()] & 7][move.dst()] += cbonus - capthist[pos.side][pos.mailbox[move.src()] & 7][pos.mailbox[move.dst()] & 7][move.dst()] * abs(bonus) / MAX_HISTORY;
+	Value &entry = get_capthist(pos, move);
+	entry += cbonus - entry * abs(bonus) / MAX_HISTORY;
 }
 
 // Moving exponential average for corrhist

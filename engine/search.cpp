@@ -528,7 +528,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 
 	if (tentry) {
 		ttpv |= tentry->ttpv();
-		ttcapt = pos.is_capture(tentry->best_move);
+		ttcapt = pos.is_noisy(tentry->best_move);
 	}
 
 	/**
@@ -593,7 +593,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 	ss->pos = &pos;
 
 	if (!root && !in_check && !excluded && depth < 7 && (ss - 1)->move != NullMove
-		&& is_valid_score((ss - 1)->eval) && !(ss - 1)->pos->is_capture((ss - 1)->move)) {
+		&& is_valid_score((ss - 1)->eval) && !(ss - 1)->pos->is_noisy((ss - 1)->move)) {
 		const int gain = -(ss - 1)->eval - cur_eval;
 		const int bonus = std::clamp(eval_hist_mul() * gain, eval_hist_min(), eval_hist_max());
 		ti.thread_hist.update_mainhist(*(ss - 1)->pos, (ss - 1)->move, bonus);
@@ -803,9 +803,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		if (root && !searchmoves.empty() && !searchmoves.count(move.data))
 			continue; // If the current move isn't included in the searchmoves, skip
 
-		bool capt = pos.is_capture(move);
-		bool promo = (move.type() == PROMOTION);
-		bool quiet = !capt && !promo;
+		bool quiet = !pos.is_noisy(move);
 
 		int extension = 0;
 
@@ -829,11 +827,11 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 			if (singular_score < singular_beta) {
 				extension++;
 
-				int dext_margin = dext_base() + dext_capt() * capt + dext_pv() * pv;
+				int dext_margin = dext_base() + dext_capt() * !quiet + dext_pv() * pv;
 				if (singular_score <= singular_beta - dext_margin)
 					extension++;
 
-				int text_margin = text_base() + text_capt() * capt;
+				int text_margin = text_base() + text_capt() * !quiet;
 				if (!pv && singular_score <= singular_beta - text_margin)
 					extension++;
 			} else if (singular_score >= beta)
@@ -882,7 +880,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		else
 			r = lmr_a_capt() + logtable[i][depth] * lmr_b_capt();
 
-		int hist = capt ? ti.thread_hist.get_capthist(pos, move) : ti.thread_hist.get_history(pos, move, ply, ss);
+		int hist = !quiet ? ti.thread_hist.get_capthist(pos, move) : ti.thread_hist.get_history(pos, move, ply, ss);
 		if (!root && best > -VALUE_WIN) {
 			int lmrdepth = std::clamp(depth - 1 - r / 1024, 1, MAX_PLY);
 			if (quiet && i >= (3 + depth * depth) / (2 - improving)) {
@@ -897,7 +895,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 			}
 
 			Value futility = cur_eval + fp_const() + fp_depth() * lmrdepth + hist / fp_hist();
-			if (!in_check && !capt && !promo && lmrdepth <= 5 && futility <= alpha) {
+			if (!in_check && quiet && lmrdepth <= 5 && futility <= alpha) {
 				/**
 				 * Futility pruning
 				 *
@@ -908,7 +906,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 				continue;
 			}
 
-			if (!in_check && !capt && !promo && depth <= 5) {
+			if (!in_check && quiet && depth <= 5) {
 				/**
 				 * History pruning
 				 *
@@ -925,7 +923,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 				 *
 				 * Skip searching moves with bad SEE scores
 				 */
-				const int see_threshold = capt ? -see_quad() * depth * depth : -see_lin() * depth - hist / see_hist();
+				const int see_threshold = !quiet ? -see_quad() * depth * depth : -see_lin() * depth - hist / see_hist();
 				bool see = pos.see(move, see_threshold);
 				if (!see)
 					continue;
@@ -982,9 +980,9 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 
 			r -= corr_val * lmr_corr() / 128;
 
-			if (!capt && !promo)
+			if (quiet)
 				r -= hist * lmr_hist() / 128;
-			else if (capt)
+			else
 				r -= hist * lmr_capt_hist() / 128;
 
 			int searched_depth = std::clamp(newdepth - r / 1024, 1, newdepth + 1);
@@ -1003,7 +1001,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 				if (searched_depth < newdepth) {
 					score = -negamax<false>(pos_after, ti, ss + 1, newdepth, -alpha - 1, -alpha, -side, !cutnode, ply + 1);
 
-					if (!capt && !promo && (score <= alpha || score >= beta) && !stop_search) {
+					if (quiet && (score <= alpha || score >= beta) && !stop_search) {
 						const int bonus = score >= beta ? hist_bonus(newdepth, postlmr_quad(), postlmr_lin(), postlmr_const()) : -hist_bonus(newdepth, postlmr_quad(), postlmr_lin(), postlmr_const());
 						ti.thread_hist.update_conthist(pos, move, ply, ss, bonus);
 					}
@@ -1039,7 +1037,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 		}
 
 		if (score <= alpha) {
-			if (capt)
+			if (!quiet)
 				captures.push_back(move);
 			else
 				quiets.push_back(move);
@@ -1075,12 +1073,12 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 			}
 			int hist_depth = depth + (score >= beta + hist_large_margin());
 			const int bonus = hist_bonus(hist_depth, hist_quad(), hist_lin(), hist_const());
-			if (!capt) { // Not a capture
+			if (quiet) {
 				ti.thread_hist.update_history(pos, move, ply, ss, bonus);
 				for (auto &qmove : quiets) {
 					ti.thread_hist.update_history(pos, qmove, ply, ss, -bonus); // Penalize quiet moves
 				}
-			} else { // Capture
+			} else {
 				ti.thread_hist.update_capthist(pos, move, bonus);
 			}
 			for (auto &cmove : captures) {
@@ -1107,9 +1105,7 @@ Value negamax(Position &pos, ThreadInfo &ti, SSEntry *ss, int depth, Value alpha
 
 	best = std::clamp(best, syzygy_min, syzygy_max);
 
-	bool best_iscapture = pos.is_capture(best_move);
-	bool best_ispromo = (best_move.type() == PROMOTION);
-	if (!excluded && !in_check && !(best_move != NullMove && (best_iscapture || best_ispromo)) && !(flag == UPPER_BOUND && best >= cur_eval) && !(flag == LOWER_BOUND && best <= cur_eval)) {
+	if (!excluded && !in_check && !pos.is_noisy(best_move) && !(flag == UPPER_BOUND && best >= cur_eval) && !(flag == LOWER_BOUND && best <= cur_eval)) {
 		// Best move is a quiet move, update Corrhist
 		int bonus = (best - cur_eval) * depth / 8;
 		ti.thread_corrhist.update_corrhist(pos, ss, ply, bonus);

@@ -127,6 +127,10 @@ struct Position {
 		return m != NullMove && (piece_boards[OPPOCC(side)] & square_bits(m.dst()));
 	}
 
+	constexpr bool is_noisy(Move m) const {
+		return is_capture(m) || m.type() == PROMOTION;
+	}
+
 	void recompute_hash();
 
 	bool insufficient_material() const;

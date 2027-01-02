@@ -579,6 +579,9 @@ void pawn_captures(const Position &pos, pzstd::vector<Move> &moves) {
 		while (dsts) {
 			int sq = arch::tzcnt(dsts);
 			moves.push_back(Move::make<PROMOTION>(sq - 8, sq, QUEEN));
+			moves.push_back(Move::make<PROMOTION>(sq - 8, sq, ROOK));
+			moves.push_back(Move::make<PROMOTION>(sq - 8, sq, KNIGHT));
+			moves.push_back(Move::make<PROMOTION>(sq - 8, sq, BISHOP));
 			dsts = arch::blsr(dsts);
 		}
 		// Captures
@@ -615,6 +618,9 @@ void pawn_captures(const Position &pos, pzstd::vector<Move> &moves) {
 		while (dsts) {
 			int sq = arch::tzcnt(dsts);
 			moves.push_back(Move::make<PROMOTION>(sq + 8, sq, QUEEN));
+			moves.push_back(Move::make<PROMOTION>(sq + 8, sq, ROOK));
+			moves.push_back(Move::make<PROMOTION>(sq + 8, sq, KNIGHT));
+			moves.push_back(Move::make<PROMOTION>(sq + 8, sq, BISHOP));
 			dsts = arch::blsr(dsts);
 		}
 		// Captures

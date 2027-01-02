@@ -48,6 +48,15 @@ MovePicker::MovePicker(Position &pos, History *main_hist, bool skip_quiets) : po
 	stage = MP_QS_GEN;
 }
 
+int MovePicker::score_noisy(Move move) {
+	int score = main_hist->get_capthist(pos, move);
+	if (pos.is_capture(move))
+		score += MVV[pos.mailbox[move.dst()] & 7];
+	if (move.type() == PROMOTION)
+		score += MVV[move.promotion() + KNIGHT] - MVV[PAWN];
+	return score;
+}
+
 Move MovePicker::next() {
 	if (stage == MP_STAGE_DONE)
 		return NullMove;
@@ -66,21 +75,11 @@ Move MovePicker::next() {
 			if (move == ttMove)
 				continue;
 
-			int score = 0;
-
-			bool capt = pos.is_capture(move);
-			bool promo = move.type() == PROMOTION;
-
-			if (capt || promo) {
-				if (capt)
-					score += MVV[pos.mailbox[move.dst()] & 7] + main_hist->get_capthist(pos, move);
-				if (promo)
-					score += MVV[move.promotion() + KNIGHT] - PawnValue;
-				
-				noisy_scores.push_back({move, score});
+			if (pos.is_noisy(move)) {
+				noisy_scores.push_back({move, score_noisy(move)});
 			} else {
 				if (qskip) continue;
-				score = main_hist->get_history(pos, move, ply, ss);
+				int score = main_hist->get_history(pos, move, ply, ss);
 				quiet_scores.push_back({move, score});
 			}
 		}
@@ -147,12 +146,7 @@ Move MovePicker::next() {
 			if (!pos.see(move, probcut_see()))
 				continue; // Skip bad captures
 
-			int score = 0;
-			if (pos.is_capture(move))
-				score = MVV[pos.mailbox[move.dst()] & 7] + main_hist->get_capthist(pos, move);
-			else
-				score = MVV[move.promotion() + KNIGHT] - PawnValue;
-			noisy_scores.push_back({move, score});
+			noisy_scores.push_back({move, score_noisy(move)});
 		}
 
 		end = noisy_scores.size();
@@ -175,17 +169,8 @@ Move MovePicker::next() {
 		else pos.legal_moves(moves);
 
 		for (Move move : moves) {
-			int score = 0;
-
-			bool capt = pos.is_capture(move);
-			bool promo = move.type() == PROMOTION;
-
-			if (capt || promo) {
-				if (capt)
-					score = MVV[pos.mailbox[move.dst()] & 7] + main_hist->get_capthist(pos, move);
-				if (promo)
-					score += MVV[move.promotion() + KNIGHT] - PawnValue;
-				noisy_scores.push_back({move, score});
+			if (pos.is_noisy(move)) {
+				noisy_scores.push_back({move, score_noisy(move)});
 			} else {
 				noisy_scores.push_back({move, -100000}); // order quiets after
 			}

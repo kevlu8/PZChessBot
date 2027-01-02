@@ -57,6 +57,8 @@ private:
 	MP_Stage stage;
 	bool qskip = false;
 
+	int score_noisy(Move move);
+
 public:
 	MovePicker(Position &pos, SSEntry *ss, int ply, History *main_hist, std::optional<TTable::TTEntry> &tentry);
 	MovePicker(Position &pos, History *main_hist, std::optional<TTable::TTEntry> &tentry); // Probcut constructor
